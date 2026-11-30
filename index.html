@@ -123,8 +123,15 @@
 
   /* seasons */
   .season { margin-bottom: 10px; }
-  .season-head { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .season-head { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .season-head::-webkit-details-marker { display: none; }
+  .season-glyph { flex: 0 0 76px; width: 76px; height: 76px; background-size: contain; background-position: center; background-repeat: no-repeat; mix-blend-mode: multiply; opacity: .32; transition: opacity .3s ease; }
+  .season-glyph[data-season="autumn"] { background-image: url(seasons/autumn-paper.jpg); }
+  .season-glyph[data-season="winter"] { background-image: url(seasons/winter-paper.jpg); }
+  [data-theme="dark"] .season-glyph { mix-blend-mode: screen; }
+  [data-theme="dark"] .season-glyph[data-season="autumn"] { background-image: url(seasons/autumn-ink.png); }
+  [data-theme="dark"] .season-glyph[data-season="winter"] { background-image: url(seasons/winter-ink.png); }
+  .season[open] .season-glyph { opacity: .95; }
   .season-name { font-family: var(--font-serif); font-size: 17px; color: var(--text); }
   .season-now { font-size: 10px; padding: 1px 7px; border-radius: 999px; color: var(--brand); border: 1px solid var(--brand); }
   .season-meta { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -459,6 +466,7 @@ function renderHome() {
     return { key: 'autumn', year: y };
   }
   const SEASON_NAMES = { spring: '早春', summer: '盛夏', autumn: '晚秋', winter: '暖冬' };
+  const SEASON_ART = { autumn: 'autumn', winter: 'winter' };
 
   const groups = [];
   PERIODS.forEach((p, idx) => {
@@ -473,8 +481,10 @@ function renderHome() {
     const total = g.items.reduce((n, it) => n + worksByDate(it.p.date).length, 0);
     const ds = g.items.map(it => it.p.date);
     const range = ds.length > 1 ? ds[ds.length - 1] + ' – ' + ds[0] : ds[0];
+    const art = SEASON_ART[g.key];
     return '<details class="season"' + (isCurrent ? ' open' : '') + '>' +
       '<summary class="season-head">' +
+        (art ? '<span class="season-glyph" data-season="' + art + '"></span>' : '') +
         '<span class="season-name">' + SEASON_NAMES[g.key] + ' · ' + g.year + '</span>' +
         (isCurrent ? '<span class="season-now">当季</span>' : '') +
         '<span class="season-meta">' + g.items.length + ' 期 · ' + total + ' 篇 · ' + range + '</span>' +
