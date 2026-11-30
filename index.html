@@ -121,6 +121,17 @@
   .page-title { margin: 26px 0 4px; font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
   .page-sub { margin: 0 0 18px; color: var(--faint); font-size: 13px; }
 
+  /* seasons */
+  .season { margin-bottom: 10px; }
+  .season-head { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .season-head::-webkit-details-marker { display: none; }
+  .season-name { font-family: var(--font-serif); font-size: 17px; color: var(--text); }
+  .season-now { font-size: 10px; padding: 1px 7px; border-radius: 999px; color: var(--brand); border: 1px solid var(--brand); }
+  .season-meta { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .season:not([open]) .season-head { border-bottom-color: transparent; }
+  .season[open] > .season-head .chevron { transform: rotate(90deg); color: var(--brand); }
+  .season-body { padding-top: 4px; }
+
   /* periods */
   .period { border-top: 1px solid var(--line); }
   .period:last-child { border-bottom: 1px solid var(--line); }
@@ -423,20 +434,54 @@ function cardHTML(w, cls, delay) {
 function renderHome() {
   const worksByDate = d => WORKS.filter(w => w.date === d);
 
-  const periods = PERIODS.map((p, idx) => {
+  function periodHTML(p, idx) {
     const works = worksByDate(p.date);
     const isOpen = idx === 0;
     const body = works.length
       ? '<div class="period-body"><p class="period-note">' + p.note + '</p><div class="work-list">' +
           works.map(w => cardHTML(w, '', '')).join('') + '</div></div>'
       : '<div class="period-body"><p class="period-note">' + p.note + '</p><p class="period-empty">暂无作品 · 即将更新</p></div>';
-    const delay = (0.34 + idx * 0.07).toFixed(2) + 's';
-    return '<details class="period rise" style="animation-delay:' + delay + '"' + (isOpen ? ' open' : '') + '>' +
+    return '<details class="period"' + (isOpen ? ' open' : '') + '>' +
       '<summary><span class="period-head">' +
         '<span class="period-vol">Vol. 0' + (PERIODS.length - idx) + '</span>' +
         '<span class="period-date">' + p.date + '</span>' +
         '<span class="period-count">' + works.length + ' 篇</span>' +
       '</span><span class="chevron">▸</span></summary>' + body + '</details>';
+  }
+
+  // 按节气（立春/立夏/立秋/立冬）划分季度，1-2 月归入上一年冬季
+  function seasonOf(dateStr) {
+    const [y, m, d] = dateStr.split('/').map(Number);
+    const md = m * 100 + d;
+    if (md >= 1107 || md < 204) return { key: 'winter', year: md < 204 ? y - 1 : y };
+    if (md < 506) return { key: 'spring', year: y };
+    if (md < 808) return { key: 'summer', year: y };
+    return { key: 'autumn', year: y };
+  }
+  const SEASON_NAMES = { spring: '早春', summer: '盛夏', autumn: '晚秋', winter: '暖冬' };
+
+  const groups = [];
+  PERIODS.forEach((p, idx) => {
+    const s = seasonOf(p.date);
+    let g = groups.find(x => x.key === s.key && x.year === s.year);
+    if (!g) { g = { key: s.key, year: s.year, items: [] }; groups.push(g); }
+    g.items.push({ p, idx });
+  });
+
+  const seasonHTML = groups.map((g, gi) => {
+    const isCurrent = gi === 0;
+    const total = g.items.reduce((n, it) => n + worksByDate(it.p.date).length, 0);
+    const ds = g.items.map(it => it.p.date);
+    const range = ds.length > 1 ? ds[ds.length - 1] + ' – ' + ds[0] : ds[0];
+    return '<details class="season"' + (isCurrent ? ' open' : '') + '>' +
+      '<summary class="season-head">' +
+        '<span class="season-name">' + SEASON_NAMES[g.key] + ' · ' + g.year + '</span>' +
+        (isCurrent ? '<span class="season-now">当季</span>' : '') +
+        '<span class="season-meta">' + g.items.length + ' 期 · ' + total + ' 篇 · ' + range + '</span>' +
+        '<span class="chevron">▸</span>' +
+      '</summary>' +
+      '<div class="season-body">' + g.items.map(it => periodHTML(it.p, it.idx)).join('') + '</div>' +
+    '</details>';
   }).join('');
 
   $('#view-home').innerHTML =
@@ -452,8 +497,16 @@ function renderHome() {
       '</button>' +
     '</header>' +
     '<h2 class="page-title rise" style="animation-delay:.26s">档期</h2>' +
-    '<p class="page-sub rise" style="animation-delay:.3s">按日期归档的作品，点击展开查看</p>' +
-    periods;
+    '<p class="page-sub rise" style="animation-delay:.3s">按季度归档 · 当季展开，往季点击查看</p>' +
+    seasonHTML;
+
+  // 保险：确保当季与最新一期处于展开态
+  const curSeason = $('#view-home details.season');
+  if (curSeason) {
+    curSeason.open = true;
+    const latest = curSeason.querySelector('details.period');
+    if (latest) latest.open = true;
+  }
 }
 
 function filteredWorks() {
