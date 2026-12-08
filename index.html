@@ -308,7 +308,27 @@
       transition-duration: .001s !important;
     }
   }
+  /* 后台观察页入口（极淡，不打扰访客） */
+  .footer-stat-link { color: var(--faint); text-decoration: none; margin-left: 5px;
+    opacity: .55; transition: opacity .2s; letter-spacing: 0; }
+  .footer-stat-link:hover { opacity: 1; color: var(--muted); }
 </style>
+<script>
+  /* 访问统计：注册 https://www.goatcounter.com 后，
+     将下方 YOUR-COUNTER 替换为你的子域名（如 writer-collective）即可启用。
+     未替换前不会发送任何请求。 */
+  window.GC_COUNTER = "YOUR-COUNTER";
+  (function(){
+    try { localStorage.setItem('gc-counter', window.GC_COUNTER); } catch(e){}
+    if (window.GC_COUNTER && window.GC_COUNTER !== 'YOUR-COUNTER') {
+      var s = document.createElement('script');
+      s.async = true;
+      s.dataset.goatcounter = 'https://' + window.GC_COUNTER + '.goatcounter.com/count';
+      s.src = 'https://gc.zgo.at/count.js';
+      document.head.appendChild(s);
+    }
+  })();
+</script>
 </head>
 <body>
 <div class="grain"></div>
@@ -348,7 +368,7 @@
 <footer class="site">
   <div class="footer-inner">
     <div class="footer-tagline in">Where words find their company.</div>
-    <div class="footer-fine">Writer Collective · 2026/10/21</div>
+    <div class="footer-fine">Writer Collective · 2026/10/21<a href="stats.html" class="footer-stat-link" title="访问观察">·</a></div>
   </div>
 </footer>
 

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>访问观察 · Writer Collective</title>
+<meta name="robots" content="noindex">
+<style>
+  :root {
+    --maxw: 1080px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --bg: #ffffff; --text: #161616; --muted: #8a8a8a; --faint: #c0c0c0;
+    --line: #ececec; --hover: #f6f6f6; --accent: #161616; --on-accent: #fff;
+    --brand: #C8452B; --card: #fafafa;
+  }
+  [data-theme="dark"] {
+    --bg: #131414; --text: #e8e6e1; --muted: #9a9a9a; --faint: #4a4a4a;
+    --line: #2a2a2a; --hover: #1c1d1d; --accent: #e8e6e1; --on-accent: #131414;
+    --card: #1a1b1b;
+  }
+  [data-theme="paper"] {
+    --bg: #fbf8f2; --text: #2a2622; --muted: #9a8f80; --faint: #d8cfc0;
+    --line: #e6dccb; --hover: #f3ecdd; --card: #f5efe1;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  .bar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(8px); border-bottom: 1px solid var(--line); }
+  .bar-inner { max-width: var(--maxw); margin: 0 auto; padding: 14px 20px;
+    display: flex; align-items: center; gap: 16px; }
+  .back { color: var(--muted); text-decoration: none; font-size: 14px; white-space: nowrap; }
+  .back:hover { color: var(--text); }
+  .title { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+  .spacer { flex: 1; }
+  .theme-btn { background: var(--hover); border: 1px solid var(--line); color: var(--muted);
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+  .theme-btn:hover { color: var(--text); }
+  main { max-width: var(--maxw); margin: 0 auto; padding: 24px 20px 60px; }
+  .lead { color: var(--muted); font-size: 13px; margin: 0 0 16px; line-height: 1.7; }
+  .frame-wrap { border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    background: var(--card); height: calc(100vh - 180px); min-height: 520px; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--bg); }
+  .setup { border: 1px dashed var(--faint); border-radius: 10px; padding: 28px 26px;
+    background: var(--card); max-width: 640px; }
+  .setup h2 { font-size: 17px; margin: 0 0 6px; }
+  .setup p { color: var(--muted); font-size: 13px; line-height: 1.8; margin: 0 0 14px; }
+  .setup ol { margin: 0; padding-left: 20px; color: var(--text); font-size: 14px; line-height: 2; }
+  .setup code { background: var(--hover); padding: 1px 6px; border-radius: 4px; font-size: 12px; }
+  .setup .row { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 8px 16px; border-radius: 7px; text-decoration: none;
+    font-size: 13px; cursor: pointer; border: 1px solid transparent; }
+  .btn-primary { background: var(--accent); color: var(--on-accent); }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+  .btn-ghost:hover { color: var(--text); }
+  .foot { color: var(--faint); font-size: 11px; text-align: center; margin-top: 24px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="bar-inner">
+    <a class="back" href="index.html">← 返回首页</a>
+    <span class="title">访问观察</span>
+    <span class="spacer"></span>
+    <button class="theme-btn" id="themeBtn" onclick="toggleTheme()">切换主题</button>
+  </div>
+</header>
+<main>
+  <p class="lead">每日访问量（PV / UV）、热门篇目与流量来源，由 GoatCounter 统计。看板数据每日更新。</p>
+
+  <div id="board" class="frame-wrap hidden">
+    <iframe id="gcFrame" title="访问统计看板" loading="lazy"></iframe>
+  </div>
+
+  <div id="setup" class="setup hidden">
+    <h2>尚未连接统计服务</h2>
+    <p>本站为纯静态页面，访问量由第三方服务 GoatCounter（免费、隐私友好）统计。按以下三步开启，约 2 分钟：</p>
+    <ol>
+      <li>打开 <a href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">goatcounter.com/signup</a>，用邮箱注册，为站点选一个子域名（如 <code>writer-collective</code>）。</li>
+      <li>进入后台 <b>Settings → Allow public</b> 开启公开看板；再到 <b>Settings → Allow embedding</b> 允许嵌入（否则本页无法显示）。</li>
+      <li>把 <code>index.html</code> 里的 <code>window.GC_COUNTER = "YOUR-COUNTER"</code> 替换为你的子域名，重新部署即可。</li>
+    </ol>
+    <div class="row">
+      <a class="btn btn-primary" href="https://www.goatcounter.com/signup" target="_blank" rel="noopener">前往注册</a>
+      <a class="btn btn-ghost" href="https://diozhang1009-afk.github.io/writer-collective/" target="_blank" rel="noopener">访问站点首页</a>
+    </div>
+  </div>
+
+  <p class="foot">数据由 GoatCounter 处理 · 仅本站管理员可见此页</p>
+</main>
+
+<script>
+  // 与主站主题同步
+  (function(){
+    var t;
+    try { t = localStorage.getItem('writr-theme'); } catch(e){}
+    if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+  })();
+  function toggleTheme(){
+    var cur = document.documentElement.getAttribute('data-theme');
+    var next = cur === 'dark' ? 'light' : (cur === 'light' ? 'paper' : 'dark');
+    document.documentElement.setAttribute('data-theme', next);
+    try { localStorage.setItem('writr-theme', next); } catch(e){}
+  }
+
+  // 读取 counter 名，决定显示看板还是配置指引
+  (function(){
+    var counter = '';
+    try { counter = localStorage.getItem('gc-counter') || ''; } catch(e){}
+    if (!counter) {
+      // 回退：尝试从主站脚本推断（直接内联同站点时无意义，保留提示）
+    }
+    var board = document.getElementById('board');
+    var setup = document.getElementById('setup');
+    if (counter && counter !== 'YOUR-COUNTER') {
+      var url = 'https://' + counter + '.goatcounter.com/';
+      document.getElementById('gcFrame').src = url;
+      board.classList.remove('hidden');
+      // 顶部放一个新标签打开的兜底链接
+      var p = document.querySelector('.lead');
+      p.innerHTML += ' 若看板空白，可能是未开启嵌入，可 <a href="' + url + '" target="_blank" rel="noopener" style="color:var(--muted)">在新标签打开完整看板</a>。';
+    } else {
+      setup.classList.remove('hidden');
+    }
+  })();
+</script>
+</body>
+</html>
