@@ -480,10 +480,11 @@ let currentWork = null;
 
 const $ = s => document.querySelector(s);
 
-function show(id) {
+function show(id, after) {
   const apply = () => {
     ['home', 'catalog', 'reading', 'flip'].forEach(v => { $('#view-' + v).hidden = (v !== id); });
     window.scrollTo(0, 0);
+    if (after) after();
   };
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (document.startViewTransition && !reduce) {
@@ -529,8 +530,10 @@ let flipRendered = false;
 function goFlip() {
   state.view = 'flip';
   setTab('flip');
-  show('flip');
-  if (!flipRendered) { renderFlipView(); flipRendered = true; }
+  // 必须在视图可见后再分页，否则容器尺寸为 0，会把每个字都排成一页
+  show('flip', () => {
+    if (!flipRendered) { renderFlipView(); flipRendered = true; }
+  });
 }
 
 function esc(s) {
@@ -860,7 +863,8 @@ function renderFlipView() {
 
 function paginate(blocks) {
   const book = document.getElementById('flipbook');
-  const W = book.clientWidth, H = book.clientHeight;
+  // 容器不可见时尺寸为 0，用设计尺寸兜底，避免退化成一字一页
+  const W = book.clientWidth || 520, H = book.clientHeight || 650;
   const probe = document.createElement('div');
   probe.className = 'bp-page';
   probe.style.cssText = 'position:absolute;left:-9999px;top:0;width:' + W + 'px;height:' + H + 'px;';
