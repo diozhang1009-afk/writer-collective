@@ -1,0 +1,9 @@
+{
+  "name": "writer-collective",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Writer Collective 静态站",
+  "scripts": {
+    "check": "node check.js"
+  }
+}
