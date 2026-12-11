@@ -486,13 +486,18 @@ const $ = s => document.querySelector(s);
 function show(id, after) {
   const apply = () => {
     ['home', 'catalog', 'reading', 'flip'].forEach(v => { $('#view-' + v).hidden = (v !== id); });
+    void document.body.offsetHeight; // 强制重排，否则 scrollTo 会被旧文档高度裁剪
     window.scrollTo(0, 0);
     if (after) after();
   };
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (document.startViewTransition && !reduce) {
     document.documentElement.classList.add('vt');
-    const done = () => document.documentElement.classList.remove('vt');
+    // 转场结束后再校正一次滚动位置，避免浏览器在快照阶段重置
+    const done = () => {
+      document.documentElement.classList.remove('vt');
+      if (after) after();
+    };
     document.startViewTransition(apply).finished.then(done, done);
   } else {
     apply();
@@ -525,6 +530,7 @@ function goCatalog() {
   clearHash();
   setTab('catalog');
   show('catalog', () => {
+    if (state.view !== 'catalog') return;
     if (!catalogRendered) { renderCatalog(true); catalogRendered = true; }
     window.scrollTo(0, catalogScroll);
   });
@@ -537,6 +543,7 @@ function goFlip() {
   setTab('flip');
   // 必须在视图可见后再分页，否则容器尺寸为 0，会把每个字都排成一页
   show('flip', () => {
+    if (state.view !== 'flip') return;
     if (!flipRendered) { renderFlipView(); flipRendered = true; }
   });
 }
