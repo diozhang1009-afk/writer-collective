@@ -107,11 +107,12 @@
 
   // 读取 counter 名，决定显示看板还是配置指引
   (function(){
-    var counter = '';
-    try { counter = localStorage.getItem('gc-counter') || ''; } catch(e){}
-    if (!counter) {
-      // 回退：尝试从主站脚本推断（直接内联同站点时无意义，保留提示）
-    }
+    var DEFAULT_COUNTER = 'diiiii';
+    var counter = DEFAULT_COUNTER;
+    try {
+      var saved = localStorage.getItem('gc-counter');
+      if (saved && saved !== 'YOUR-COUNTER') counter = saved;
+    } catch(e){}
     var board = document.getElementById('board');
     var setup = document.getElementById('setup');
     if (counter && counter !== 'YOUR-COUNTER') {
@@ -120,7 +121,7 @@
       board.classList.remove('hidden');
       // 顶部放一个新标签打开的兜底链接
       var p = document.querySelector('.lead');
-      p.innerHTML += ' 若看板空白，可能是未开启嵌入，可 <a href="' + url + '" target="_blank" rel="noopener" style="color:var(--muted)">在新标签打开完整看板</a>。';
+      p.innerHTML += ' 若看板空白，可能是未开启公开访问或嵌入授权，可 <a href="' + url + '" target="_blank" rel="noopener" style="color:var(--muted)">在新标签打开完整看板</a>。';
     } else {
       setup.classList.remove('hidden');
     }
