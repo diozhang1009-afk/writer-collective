@@ -346,6 +346,15 @@
      将下方 YOUR-COUNTER 替换为你的子域名（如 writer-collective）即可启用。
      未替换前不会发送任何请求。 */
   window.GC_COUNTER = "diiiii";
+  /* 统计队列：脚本异步加载，未就绪时先入队，加载完成后补发 */
+  window.GC_QUEUE = [];
+  window.gcCount = function (p) {
+    if (window.goatcounter && typeof window.goatcounter.count === 'function') {
+      window.goatcounter.count(p);
+    } else {
+      window.GC_QUEUE.push(p);
+    }
+  };
   (function(){
     try { localStorage.setItem('gc-counter', window.GC_COUNTER); } catch(e){}
     if (window.GC_COUNTER && window.GC_COUNTER !== 'YOUR-COUNTER') {
@@ -353,6 +362,13 @@
       s.async = true;
       s.dataset.goatcounter = 'https://' + window.GC_COUNTER + '.goatcounter.com/count';
       s.src = 'https://gc.zgo.at/count.js';
+      s.onload = function () {
+        var q = window.GC_QUEUE;
+        window.GC_QUEUE = [];
+        q.forEach(function (p) {
+          try { window.goatcounter.count(p); } catch (e) {}
+        });
+      };
       document.head.appendChild(s);
     }
   })();
@@ -685,13 +701,6 @@ function openWork(i) {
   document.title = w.title + ' · Writer Collective';
   if (location.hash !== '#/w/' + w.id) location.hash = '#/w/' + w.id;
   gcCount({ path: '/w/' + w.id, title: w.title + ' · ' + w.author });
-}
-
-// 统一的上报入口：脚本未就绪时静默跳过，绝不影响阅读
-function gcCount(params) {
-  try {
-    if (window.goatcounter && typeof window.goatcounter.count === 'function') window.goatcounter.count(params);
-  } catch (e) {}
 }
 
 function backFromReading() {
