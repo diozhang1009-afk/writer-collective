@@ -500,16 +500,25 @@ function setTab(id) {
   $('#tab-catalog').classList.toggle('active', id === 'catalog');
 }
 
+// 离开阅读页时清掉深链，避免 URL 与实际内容不一致
+function clearHash() {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+
 function goHome() {
   state.view = 'home';
   currentWork = null;
   document.title = 'Writer Collective';
+  clearHash();
   setTab('home');
   show('home');
 }
 
 function goCatalog() {
   state.view = 'catalog';
+  currentWork = null;
+  document.title = 'Writer Collective';
+  clearHash();
   setTab('catalog');
   show('catalog');
   renderCatalog(true);
@@ -744,7 +753,6 @@ function openWork(i) {
 
 function backFromReading() {
   currentWork = null;
-  if (location.hash) history.pushState(null, '', location.pathname + location.search);
   if (state.returnTab === 'catalog') { goCatalog(); } else { goHome(); }
 }
 
@@ -756,10 +764,16 @@ function routeFromHash() {
       currentWork = null;
       if (state.returnTab === 'catalog') { goCatalog(); } else { goHome(); }
     }
+    clearHash();
     return;
   }
   const idx = WORKS.findIndex(w => w.id === parseInt(m[1], 10));
-  if (idx !== -1 && currentWork !== idx) openWork(idx);
+  if (idx === -1) {
+    // 链接失效（作品被删或编号不存在）：回首页并清掉错误的 hash
+    goHome();
+    return;
+  }
+  if (currentWork !== idx) openWork(idx);
 }
 
 function setTheme(t) {
