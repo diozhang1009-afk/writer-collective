@@ -466,14 +466,17 @@ const TAG_COLORS = {
 };
 
 const TAG_CATEGORIES = [
-  { label: '风格', tags: ['志怪', '意识流', '荒诞', '幽默', '哲思', '诗性', '都市'] },
-  { label: '主题', tags: ['成长', '乡愁', '情感', '自我'] }
+  { label: '风格', tags: ['志怪', '意识流', '荒诞', '幽默', '戏谑', '诡谲', '哲思', '诗性', '都市'] },
+  { label: '主题', tags: ['成长', '乡愁', '情感', '自我', '温暖', '日常', '自然', '人文', '乡土'] },
+  { label: '体裁', tags: ['非虚构'] }
 ];
 
 const state = { view: 'home', returnTab: 'home', author: null, date: null, keywords: '', tags: new Set() };
 const CATALOG_INIT = 6;
 const CATALOG_STEP = 5;
 let catalogLimit = CATALOG_INIT;
+let catalogScroll = 0;
+let catalogRendered = false;
 let readSize = 16;
 let flipIndex = 0;
 let currentWork = null;
@@ -521,8 +524,10 @@ function goCatalog() {
   document.title = 'Writer Collective';
   clearHash();
   setTab('catalog');
-  show('catalog');
-  renderCatalog(true);
+  show('catalog', () => {
+    if (!catalogRendered) { renderCatalog(true); catalogRendered = true; }
+    window.scrollTo(0, catalogScroll);
+  });
 }
 
 let flipOrder = [];
@@ -650,17 +655,50 @@ function filteredWorks() {
     if (state.tags.size && !w.tags.some(t => state.tags.has(t))) return false;
     if (state.keywords) {
       const q = state.keywords.toLowerCase();
-      if ((w.title + ' ' + w.author + ' ' + w.text).toLowerCase().indexOf(q) === -1) return false;
+      if ((w.title + ' ' + w.author + ' ' + w.tags.join(' ') + ' ' + w.text).toLowerCase().indexOf(q) === -1) return false;
     }
     return true;
   });
 }
 
-function renderCatalog(animate) {
-  const list = filteredWorks();
+let filtersSig = '';
+
+function filterSignature() {
+  return (state.author || '') + '~' + (state.date || '') + '~' + [...state.tags].sort().join(',');
+}
+
+function renderFilters() {
   const chipsFor = (values, current, fn) =>
     '<button class="chip ' + (!current ? 'active' : '') + '" onclick="' + fn + '(\'\')">全部</button>' +
     values.map(v => '<button class="chip ' + (current === v ? 'active' : '') + '" onclick="' + fn + '(\'' + v + '\')">' + v + '</button>').join('');
+
+  const rows =
+    '<div class="filter-row"><span class="filter-label">作者</span><div class="chips">' + chipsFor(authors, state.author, 'toggleAuthor') + '</div></div>' +
+    '<div class="filter-row"><span class="filter-label">时间</span><div class="chips">' + chipsFor(dates, state.date, 'toggleDate') + '</div></div>' +
+    TAG_CATEGORIES.map((cat, ci) =>
+      '<div class="filter-row"><span class="filter-label">' + cat.label + '</span><div class="chips">' +
+      (ci === 0 ? '<button class="chip" onclick="clearTags()">清除</button>' : '') +
+      cat.tags.map(t => '<button class="chip ' + (state.tags.has(t) ? 'active' : '') + '" onclick="toggleTag(\'' + t + '\')">' + t + '</button>').join('') +
+      '</div></div>'
+    ).join('');
+
+  const box = document.querySelector('#catalog-body .filters');
+  if (!box) return;
+  // 重建筛选区时保留各行横向滚动位置
+  const scrolls = Array.prototype.map.call(box.querySelectorAll('.chips'), c => c.scrollLeft);
+  box.innerHTML = rows;
+  Array.prototype.forEach.call(box.querySelectorAll('.chips'), (c, i) => {
+    if (scrolls[i]) c.scrollLeft = scrolls[i];
+  });
+}
+
+function renderCatalog(animate) {
+  const list = filteredWorks();
+  if (!document.querySelector('#catalog-body .filters')) {
+    $('#catalog-body').innerHTML = '<div class="filters"></div><div class="result-count"></div><div class="catalog-list"></div>';
+  }
+  const sig = filterSignature();
+  if (sig !== filtersSig) { renderFilters(); filtersSig = sig; }
 
   const visible = list.slice(0, catalogLimit);
   const remaining = list.length - catalogLimit;
@@ -669,26 +707,21 @@ function renderCatalog(animate) {
       (remaining > 0 ? '<button class="catalog-more" onclick="growCatalog()">展开更多 · 再显示 ' + Math.min(CATALOG_STEP, remaining) + ' 篇</button>' : '')
     : '<p class="period-empty">没有匹配的作品</p>';
 
-  $('#catalog-body').innerHTML =
-    '<div class="filters">' +
-      '<div class="filter-row"><span class="filter-label">作者</span><div class="chips">' + chipsFor(authors, state.author, 'toggleAuthor') + '</div></div>' +
-      '<div class="filter-row"><span class="filter-label">时间</span><div class="chips">' + chipsFor(dates, state.date, 'toggleDate') + '</div></div>' +
-      TAG_CATEGORIES.map(cat =>
-        '<div class="filter-row"><span class="filter-label">' + cat.label + '</span><div class="chips">' +
-        (cat.label === TAG_CATEGORIES[0].label ? '<button class="chip" onclick="clearTags()">清除</button>' : '') +
-        cat.tags.map(t => '<button class="chip ' + (state.tags.has(t) ? 'active' : '') + '" onclick="toggleTag(\'' + t + '\')">' + t + '</button>').join('') +
-        '</div></div>'
-      ).join('') +
-    '</div>' +
-    '<div class="result-count">共 ' + list.length + ' 篇</div>' +
-    '<div class="catalog-list">' + items + '</div>';
+  $('#catalog-body .result-count').textContent = '共 ' + list.length + ' 篇';
+  $('#catalog-body .catalog-list').innerHTML = items;
 }
 
 function toggleAuthor(a) { state.author = a || null; catalogLimit = CATALOG_INIT; renderCatalog(false); }
 function toggleDate(d) { state.date = d || null; catalogLimit = CATALOG_INIT; renderCatalog(false); }
 function toggleTag(t) { state.tags.has(t) ? state.tags.delete(t) : state.tags.add(t); catalogLimit = CATALOG_INIT; renderCatalog(false); }
 function clearTags() { state.tags.clear(); catalogLimit = CATALOG_INIT; renderCatalog(false); }
-function onSearch(v) { state.keywords = v.trim(); catalogLimit = CATALOG_INIT; renderCatalog(false); }
+let searchTimer;
+function onSearch(v) {
+  state.keywords = v.trim();
+  catalogLimit = CATALOG_INIT;
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => renderCatalog(false), 120);
+}
 function growCatalog() { catalogLimit += CATALOG_STEP; renderCatalog(false); }
 
 const OPENERS = '（("“\'《『「【〔[';
@@ -697,6 +730,7 @@ function openWork(i) {
   const w = WORKS[idx];
   if (!w) return;
   if (state.view !== 'reading') state.returnTab = state.view;
+  if (state.view === 'catalog') catalogScroll = window.scrollY;
   currentWork = idx;
 
   const prev = WORKS[idx - 1];
@@ -951,6 +985,9 @@ let pStartX = 0, pStartY = 0, pActive = false;
 function attachFlipGestures() {
   const book = document.getElementById('flipbook');
   if (!book || !('PointerEvent' in window)) return;
+  // 重排时会再次调用，避免重复绑定
+  if (book.dataset.gestures) return;
+  book.dataset.gestures = '1';
   book.addEventListener('pointerdown', e => {
     pStartX = e.clientX; pStartY = e.clientY; pActive = true;
   });
@@ -1019,9 +1056,35 @@ function init() {
   } catch (e) {}
 
   window.addEventListener('keydown', e => {
-    if (state.view !== 'flip') return;
-    if (e.key === 'ArrowRight') { flipGo(1); }
-    else if (e.key === 'ArrowLeft') { flipGo(-1); }
+    const tag = (e.target && e.target.tagName) || '';
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    if (state.view === 'flip') {
+      if (e.key === 'ArrowRight') { flipGo(1); }
+      else if (e.key === 'ArrowLeft') { flipGo(-1); }
+      return;
+    }
+    if (state.view !== 'reading') return;
+    // 过渡进行中忽略按键，避免连续切换叠加转场
+    if (document.documentElement.classList.contains('vt')) return;
+    if (e.key === 'ArrowRight' && currentWork < WORKS.length - 1) { e.preventDefault(); openWork(currentWork + 1); }
+    else if (e.key === 'ArrowLeft' && currentWork > 0) { e.preventDefault(); openWork(currentWork - 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); backFromReading(); }
+  });
+
+  // 窗口尺寸变化后重新分页，保持翻页模式版式正确
+  let flipResizeTimer;
+  window.addEventListener('resize', () => {
+    if (!flipRendered) return;
+    clearTimeout(flipResizeTimer);
+    flipResizeTimer = setTimeout(() => {
+      if (state.view !== 'flip') return;
+      const keep = flipIndex;
+      renderFlipView();
+      const pages = document.querySelectorAll('#flipbook .bp-page');
+      flipIndex = Math.min(keep, pages.length - 1);
+      for (let i = 0; i < flipIndex; i++) pages[i].classList.add('flipped');
+      updateFlipUI();
+    }, 250);
   });
 
   loadWorks();
