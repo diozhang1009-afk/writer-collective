@@ -124,6 +124,14 @@
 
   main { max-width: var(--maxw); margin: 0 auto; padding: 0 20px 48px; }
   main > section { animation: fadeIn .35s ease; }
+  /* 使用 View Transitions 时关闭原有的淡入，避免两层动画叠加 */
+  html.vt main > section { animation: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    ::view-transition-old(root) { animation: vtOut .22s ease both; }
+    ::view-transition-new(root) { animation: vtIn .3s cubic-bezier(.2,0,0,1) both; }
+  }
+  @keyframes vtOut { to { opacity: 0; transform: translateY(-4px); } }
+  @keyframes vtIn { from { opacity: 0; transform: translateY(8px); } }
 
   /* masthead */
   .masthead { display: flex; gap: 40px; align-items: center; padding: 44px 0 20px; }
@@ -142,6 +150,10 @@
     .masthead-title { font-size: 32px; }
     .masthead-visual { width: 108px; }
     .bp-page { padding: 26px 24px 40px; }
+    .filter-row { align-items: center; }
+    .chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip { flex: none; }
   }
 
   /* section headings */
@@ -234,6 +246,22 @@
 
   /* reading */
   .reading { padding-top: 20px; }
+  /* 滚动后的粘性迷你标题 */
+  .reading-mini {
+    position: fixed; top: 56px; left: 50%; z-index: 15;
+    width: 100%; max-width: var(--maxw); height: 40px; box-sizing: border-box;
+    padding: 0 20px; display: flex; align-items: center; gap: 10px;
+    background: var(--header-bg); backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+    opacity: 0; transform: translate(-50%, -100%); pointer-events: none;
+    transition: opacity .2s ease, transform .25s cubic-bezier(.2,0,0,1);
+  }
+  .reading-mini.on { opacity: 1; transform: translate(-50%, 0); }
+  .rm-title { font-size: 13px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rm-author { flex: none; font-size: 12px; color: var(--muted); }
+  @media (prefers-reduced-motion: reduce) {
+    .reading-mini { transition: none; }
+  }
   .back { font-size: 13px; font-family: inherit; cursor: pointer; color: var(--muted); background: none; border: none; padding: 4px 0; transition: color .2s ease, transform .15s ease; }
   .back:hover { color: var(--text); }
   .back:active { transform: scale(.96); }
@@ -453,8 +481,18 @@ let currentWork = null;
 const $ = s => document.querySelector(s);
 
 function show(id) {
-  ['home', 'catalog', 'reading', 'flip'].forEach(v => { $('#view-' + v).hidden = (v !== id); });
-  window.scrollTo(0, 0);
+  const apply = () => {
+    ['home', 'catalog', 'reading', 'flip'].forEach(v => { $('#view-' + v).hidden = (v !== id); });
+    window.scrollTo(0, 0);
+  };
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (document.startViewTransition && !reduce) {
+    document.documentElement.classList.add('vt');
+    const done = () => document.documentElement.classList.remove('vt');
+    document.startViewTransition(apply).finished.then(done, done);
+  } else {
+    apply();
+  }
 }
 
 function setTab(id) {
@@ -669,6 +707,7 @@ function openWork(i) {
      : '<div class="read-nav-side next"></div>');
 
   $('#view-reading').innerHTML =
+    '<div class="reading-mini" id="reading-mini"><span class="rm-title">' + esc(w.title) + '</span><span class="rm-author">' + esc(w.author) + '</span></div>' +
     '<div class="reading">' +
       '<button class="back" onclick="backFromReading()">← 返回</button>' +
       '<div class="reader-tools">' +
@@ -923,6 +962,13 @@ window.addEventListener('scroll', () => {
     const max = doc.scrollHeight - window.innerHeight;
     const ratio = max > 0 ? window.scrollY / max : 1;
     $('#progress').style.width = (ratio * 100) + '%';
+    // 标题滚出视口后浮现迷你标题栏
+    const mini = document.getElementById('reading-mini');
+    if (mini) {
+      const head = document.querySelector('.reading-head');
+      const past = head ? head.getBoundingClientRect().bottom < 60 : window.scrollY > 240;
+      mini.classList.toggle('on', past);
+    }
     // 读完（滚到 90%）时上报一次，用于统计完读率
     if (ratio >= 0.9 && currentWork !== null) {
       const w = WORKS[currentWork];
