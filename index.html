@@ -683,7 +683,15 @@ function openWork(i) {
   window.scrollTo(0, 0);
   refreshTools();
   document.title = w.title + ' · Writer Collective';
-  if (location.hash !== '#/w/' + (idx + 1)) location.hash = '#/w/' + (idx + 1);
+  if (location.hash !== '#/w/' + w.id) location.hash = '#/w/' + w.id;
+  gcCount({ path: '/w/' + w.id, title: w.title + ' · ' + w.author });
+}
+
+// 统一的上报入口：脚本未就绪时静默跳过，绝不影响阅读
+function gcCount(params) {
+  try {
+    if (window.goatcounter && typeof window.goatcounter.count === 'function') window.goatcounter.count(params);
+  } catch (e) {}
 }
 
 function backFromReading() {
@@ -692,7 +700,7 @@ function backFromReading() {
   if (state.returnTab === 'catalog') { goCatalog(); } else { goHome(); }
 }
 
-// 深链：#/w/<序号>，序号从 1 开始
+// 深链：#/w/<id>，id 为作品的稳定编号（不随档期增删变化）
 function routeFromHash() {
   const m = /^#\/w\/(\d+)$/.exec(location.hash);
   if (!m) {
@@ -702,8 +710,8 @@ function routeFromHash() {
     }
     return;
   }
-  const idx = parseInt(m[1], 10) - 1;
-  if (WORKS[idx] && currentWork !== idx) openWork(idx);
+  const idx = WORKS.findIndex(w => w.id === parseInt(m[1], 10));
+  if (idx !== -1 && currentWork !== idx) openWork(idx);
 }
 
 function setTheme(t) {
@@ -897,13 +905,23 @@ function attachFlipGestures() {
 }
 
 let scrollTimer;
+const readDone = {};
 window.addEventListener('scroll', () => {
   if (state.view !== 'reading') { $('#progress').style.width = '0'; return; }
   cancelAnimationFrame(scrollTimer);
   scrollTimer = requestAnimationFrame(() => {
     const doc = document.documentElement;
     const max = doc.scrollHeight - window.innerHeight;
-    $('#progress').style.width = max > 0 ? (window.scrollY / max * 100) + '%' : '0';
+    const ratio = max > 0 ? window.scrollY / max : 1;
+    $('#progress').style.width = (ratio * 100) + '%';
+    // 读完（滚到 90%）时上报一次，用于统计完读率
+    if (ratio >= 0.9 && currentWork !== null) {
+      const w = WORKS[currentWork];
+      if (w && !readDone[w.id]) {
+        readDone[w.id] = 1;
+        gcCount({ path: 'read-done/' + w.id, title: w.title, event: true });
+      }
+    }
   });
 });
 

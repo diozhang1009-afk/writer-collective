@@ -29,9 +29,13 @@ const periods = [...periodBlock.matchAll(/date:\s*"([\d/]+)"/g)].map(m => m[1]);
 if (!WORKS.length) errors.push('works.js 未导出任何作品');
 
 const seen = new Map();
+const ids = new Map();
 WORKS.forEach((w, i) => {
   const at = `#${i}${w && w.title ? '《' + w.title + '》' : ''}`;
   if (!w.title || !w.author || !w.date || !w.text) errors.push(at + ' 字段缺失');
+  if (!Number.isInteger(w.id) || w.id < 1) errors.push(at + ' id 缺失或非法');
+  if (ids.has(w.id)) errors.push(at + ' id 与 ' + ids.get(w.id) + ' 重复：' + w.id);
+  ids.set(w.id, at);
   if (w.date && !/^\d{4}\/\d{2}\/\d{2}$/.test(w.date)) errors.push(at + ' 日期格式应为 YYYY/MM/DD');
   if (!Array.isArray(w.tags) || w.tags.length !== 2) errors.push(at + ' 标签必须恰好 2 个');
   (w.tags || []).forEach(t => { if (!colors.includes(t)) errors.push(at + ' 标签未在 TAG_COLORS 定义：' + t); });
