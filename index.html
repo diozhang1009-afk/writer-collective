@@ -14,6 +14,10 @@
   } catch (e) {}
 </script>
 <meta name="description" content="一个写作小组的作品整理与收录，按档期与节气归档。">
+<link rel="preload" as="script" href="works.js?v=11">
+<link rel="preload" as="image" href="flip-icon.webp" fetchpriority="high">
+<link rel="preconnect" href="https://gc.zgo.at" crossorigin>
+<link rel="dns-prefetch" href="//diiiii.goatcounter.com">
 <link rel="canonical" href="https://diozhang1009-afk.github.io/writer-collective/">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -123,12 +127,12 @@
   .tab.active::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 2px; height: 2px; background: var(--brand); border-radius: 1px; }
 
   main { max-width: var(--maxw); margin: 0 auto; padding: 0 20px 48px; }
-  main > section { animation: fadeIn .35s ease; }
+  main > section { animation: fadeIn .22s ease; }
   /* 使用 View Transitions 时关闭原有的淡入，避免两层动画叠加 */
   html.vt main > section { animation: none; }
   @media (prefers-reduced-motion: no-preference) {
-    ::view-transition-old(root) { animation: vtOut .22s ease both; }
-    ::view-transition-new(root) { animation: vtIn .3s cubic-bezier(.2,0,0,1) both; }
+    ::view-transition-old(root) { animation: vtOut .14s ease both; }
+    ::view-transition-new(root) { animation: vtIn .2s cubic-bezier(.2,0,0,1) both; }
   }
   @keyframes vtOut { to { opacity: 0; transform: translateY(-4px); } }
   @keyframes vtIn { from { opacity: 0; transform: translateY(8px); } }
@@ -356,7 +360,7 @@
   /* motion */
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
   @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-  .rise { animation: rise .55s cubic-bezier(.2,.7,.3,1) both; }
+  .rise { animation: rise .42s cubic-bezier(.2,.7,.3,1) both; }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: .001s !important;
@@ -639,7 +643,7 @@ function renderHome() {
         '<div class="masthead-meta rise" style="animation-delay:.2s">本期 ' + dates[0] + ' · ' + WORKS.length + ' 篇 · ' + authors.length + ' 位作者</div>' +
       '</div>' +
       '<button class="masthead-visual rise" style="animation-delay:.14s" onclick="goFlip()" title="翻页模式" aria-label="打开翻页模式">' +
-        '<img src="flip-icon.webp" width="168" height="168" alt="翻页模式">' +
+        '<img src="flip-icon.webp" width="168" height="168" alt="翻页模式" decoding="async">' +
       '</button>' +
     '</header>' +
     '<h2 class="page-title rise" style="animation-delay:.26s">档期</h2>' +
@@ -662,10 +666,18 @@ function filteredWorks() {
     if (state.tags.size && !w.tags.some(t => state.tags.has(t))) return false;
     if (state.keywords) {
       const q = state.keywords.toLowerCase();
-      if ((w.title + ' ' + w.author + ' ' + w.tags.join(' ') + ' ' + w.text).toLowerCase().indexOf(q) === -1) return false;
+      if (workHaystack(w).indexOf(q) === -1) return false;
     }
     return true;
   });
+}
+
+// 预计算检索用的小写全文，避免每次按键重复拼接 4 个字段
+function workHaystack(w) {
+  if (w._hay === undefined) {
+    w._hay = (w.title + ' ' + w.author + ' ' + w.tags.join(' ') + ' ' + w.text).toLowerCase();
+  }
+  return w._hay;
 }
 
 let filtersSig = '';
@@ -710,7 +722,7 @@ function renderCatalog(animate) {
   const visible = list.slice(0, catalogLimit);
   const remaining = list.length - catalogLimit;
   const items = list.length
-    ? visible.map((w, i) => cardHTML(w, 'rise', animate ? (0.06 + i * 0.035).toFixed(2) + 's' : '')).join('') +
+    ? visible.map((w, i) => cardHTML(w, 'rise', animate ? Math.min(0.28, 0.04 + i * 0.025).toFixed(2) + 's' : '')).join('') +
       (remaining > 0 ? '<button class="catalog-more" onclick="growCatalog()">展开更多 · 再显示 ' + Math.min(CATALOG_STEP, remaining) + ' 篇</button>' : '')
     : '<p class="period-empty">没有匹配的作品</p>';
 
