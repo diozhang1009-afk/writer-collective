@@ -304,6 +304,26 @@
   .read-nav-title { color: var(--text); font-size: 15px; font-weight: 600; transition: color .2s ease; }
   .read-nav-btn:hover .read-nav-title { color: var(--brand); }
 
+  /* 朗读 & 分享 */
+  .tool-select {
+    font-family: inherit; font-size: 12px; color: var(--muted);
+    background: var(--chip-bg); border: 1px solid var(--line);
+    border-radius: 6px; padding: 4px 6px; max-width: 170px; cursor: pointer;
+  }
+  .tool-select:focus { outline: none; border-color: var(--muted); }
+  #speak-btn.speaking { background: var(--brand); color: var(--on-brand); border-color: var(--brand); }
+
+  .modal { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .modal-backdrop { position: absolute; inset: 0; background: rgba(0,0,0,.5); backdrop-filter: blur(2px); }
+  .modal-card { position: relative; background: var(--bg); border: 1px solid var(--line); border-radius: 14px; padding: 18px; max-width: 420px; width: 100%; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; margin-bottom: 12px; }
+  .modal-close { background: none; border: none; cursor: pointer; font-size: 22px; color: var(--muted); line-height: 1; padding: 0 4px; }
+  .modal-close:hover { color: var(--text); }
+  #share-img { display: block; width: 100%; border-radius: 8px; border: 1px solid var(--line); }
+  .modal-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+  .modal-download { display: inline-block; font-size: 13px; font-family: inherit; text-decoration: none; padding: 7px 16px; border-radius: 999px; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+  .modal-hint { font-size: 12px; color: var(--muted); }
+
   /* footer */
   footer.site { border-top: 1px solid var(--line); }
   .footer-inner { max-width: var(--maxw); margin: 0 auto; padding: 44px 20px 56px; }
@@ -440,6 +460,18 @@
   </div>
 </footer>
 
+<div class="modal" id="share-modal" hidden>
+  <div class="modal-backdrop" onclick="closeShare()"></div>
+  <div class="modal-card">
+    <div class="modal-head">分享卡片 <button class="modal-close" onclick="closeShare()" aria-label="关闭">×</button></div>
+    <img id="share-img" alt="作品分享卡片">
+    <div class="modal-actions">
+      <a class="modal-download" id="share-download" download="share.png">下载图片</a>
+      <span class="modal-hint">微信内请长按图片保存</span>
+    </div>
+  </div>
+</div>
+
 <script src="works.js?v=11"></script>
 <script>
 let WORKS = window.WORKS || [];
@@ -485,6 +517,10 @@ let readSize = 16;
 let flipIndex = 0;
 let currentWork = null;
 
+// 朗读状态
+let speechVoices = [];
+let speaking = false;
+
 const $ = s => document.querySelector(s);
 
 function show(id, after) {
@@ -521,6 +557,7 @@ function clearHash() {
 function goHome() {
   state.view = 'home';
   currentWork = null;
+  stopSpeech();
   document.title = 'Writer Collective';
   clearHash();
   setTab('home');
@@ -530,6 +567,7 @@ function goHome() {
 function goCatalog() {
   state.view = 'catalog';
   currentWork = null;
+  stopSpeech();
   document.title = 'Writer Collective';
   clearHash();
   setTab('catalog');
@@ -748,6 +786,7 @@ function openWork(i) {
   const idx = typeof i === 'number' ? i : WORKS.findIndex(x => x.title === i);
   const w = WORKS[idx];
   if (!w) return;
+  stopSpeech();
   if (state.view !== 'reading') state.returnTab = state.view;
   if (state.view === 'catalog') catalogScroll = window.scrollY;
   currentWork = idx;
@@ -787,6 +826,11 @@ function openWork(i) {
           '<button class="tool-btn" data-theme-btn="light" onclick="setTheme(\'light\')">亮</button>' +
           '<button class="tool-btn" data-theme-btn="paper" onclick="setTheme(\'paper\')">纸</button>' +
           '<button class="tool-btn" data-theme-btn="dark" onclick="setTheme(\'dark\')">暗</button></div>' +
+        '<div class="tool-group"><span class="tool-group-label">朗读</span>' +
+          '<button class="tool-btn" id="speak-btn" onclick="toggleSpeak()">朗读</button>' +
+          '<select class="tool-select" id="voice-select" onchange="onVoiceChange(this.value)" aria-label="选择朗读音色"></select></div>' +
+        '<div class="tool-group"><span class="tool-group-label">分享</span>' +
+          '<button class="tool-btn" onclick="openShare()">生成分享卡</button></div>' +
       '</div>' +
       '<div class="reading-head">' +
         '<h1>' + esc(w.title) + '</h1>' +
@@ -802,6 +846,7 @@ function openWork(i) {
   show('reading');
   window.scrollTo(0, 0);
   refreshTools();
+  renderVoiceSelect();
   document.title = w.title + ' · Writer Collective';
   if (location.hash !== '#/w/' + w.id) location.hash = '#/w/' + w.id;
   gcCount({ path: '/w/' + w.id, title: w.title + ' · ' + w.author });
@@ -872,6 +917,190 @@ function refreshTools() {
     b.classList.toggle('active', b.dataset.themeBtn === theme);
   });
   document.querySelectorAll('.size-label').forEach(l => { l.textContent = readSize; });
+}
+
+// ---------- 朗读 ----------
+function loadVoices() {
+  if (!('speechSynthesis' in window)) return;
+  speechVoices = speechSynthesis.getVoices();
+  if (state.view === 'reading') renderVoiceSelect();
+}
+function zhVoices() {
+  const zh = speechVoices.filter(v => v.lang && v.lang.toLowerCase().indexOf('zh') === 0);
+  return zh.length ? zh : speechVoices.slice();
+}
+function savedVoiceURI() {
+  try { return localStorage.getItem('writr-voice') || ''; } catch (e) { return ''; }
+}
+function getSelectedVoice() {
+  const uri = savedVoiceURI();
+  return speechVoices.find(v => v.voiceURI === uri) || null;
+}
+function renderVoiceSelect() {
+  const sel = document.getElementById('voice-select');
+  if (!sel) return;
+  const cur = savedVoiceURI();
+  let html = '<option value="">默认音色</option>';
+  const seen = {};
+  zhVoices().forEach(v => {
+    if (seen[v.name]) return;
+    seen[v.name] = 1;
+    html += '<option value="' + esc(v.voiceURI) + '"' + (v.voiceURI === cur ? ' selected' : '') + '>' + esc(v.name) + '</option>';
+  });
+  sel.innerHTML = html;
+}
+function onVoiceChange(uri) {
+  try { localStorage.setItem('writr-voice', uri); } catch (e) {}
+  if (speaking) {
+    const w = WORKS[currentWork];
+    stopSpeech();
+    if (w) toggleSpeak();
+  }
+}
+function splitSentences(text) {
+  return String(text).replace(/\s+/g, ' ')
+    .match(/[^。！？!?；;…]+[。！？!?；;…]?/g)
+    .map(s => s.trim()).filter(Boolean);
+}
+function toggleSpeak() {
+  if (speaking) { stopSpeech(); return; }
+  const w = WORKS[currentWork];
+  if (!w) return;
+  if (!('speechSynthesis' in window)) { alert('当前浏览器不支持朗读，请用最新版 Edge / Chrome。'); return; }
+  const parts = splitSentences(w.title + '。' + w.author + '。' + w.text);
+  if (!parts.length) return;
+  speechSynthesis.cancel();
+  const voice = getSelectedVoice();
+  speaking = true;
+  refreshSpeechUI();
+  let i = 0;
+  const next = () => {
+    if (!speaking) return;
+    if (i >= parts.length) { stopSpeech(); return; }
+    const u = new SpeechSynthesisUtterance(parts[i]);
+    u.lang = voice ? voice.lang : 'zh-CN';
+    if (voice) u.voice = voice;
+    u.rate = 0.95;
+    u.onend = () => { i++; next(); };
+    u.onerror = () => { i++; next(); };
+    speechSynthesis.speak(u);
+    i++;
+  };
+  next();
+}
+function stopSpeech() {
+  if (speaking) {
+    speaking = false;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    refreshSpeechUI();
+  }
+}
+function refreshSpeechUI() {
+  const btn = document.getElementById('speak-btn');
+  if (btn) {
+    btn.textContent = speaking ? '停止' : '朗读';
+    btn.classList.toggle('speaking', speaking);
+  }
+}
+
+// ---------- 分享卡片 ----------
+function wrapText(ctx, text, maxWidth, maxLines) {
+  let lines = [], cur = '';
+  for (const ch of Array.from(text)) {
+    if (ctx.measureText(cur + ch).width > maxWidth && cur) { lines.push(cur); cur = ch; }
+    else cur += ch;
+  }
+  if (cur) lines.push(cur);
+  if (maxLines && lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    lines[maxLines - 1] = lines[maxLines - 1].replace(/[，。、；：！？…]*$/, '') + '…';
+  }
+  return lines;
+}
+function pickQuote(w) {
+  const paras = (w.text || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const clean = (paras[0] || '').replace(/^[「『“"（(]/, '').replace(/\s+/g, '');
+  return clean.length <= 62 ? clean : clean.slice(0, 62) + '……';
+}
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+function genShareCard() {
+  const w = WORKS[currentWork];
+  if (!w) return null;
+  const W = 1080, H = 1440;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const serif = '"Iowan Old Style","Baskerville","Songti SC","STSong","SimSun",Georgia,serif';
+  const kai = '"STKaiti","KaiTi","华文楷体",serif';
+  const ink = '#2b2823', muted = '#8c877c', brand = '#C8452B', paper = '#faf7f0';
+
+  ctx.fillStyle = paper; ctx.fillRect(0, 0, W, H);
+  const grad = ctx.createRadialGradient(W * 0.82, H * 0.12, 0, W * 0.82, H * 0.12, 520);
+  grad.addColorStop(0, 'rgba(120,120,110,0.14)');
+  grad.addColorStop(1, 'rgba(120,120,110,0)');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(43,40,35,0.35)'; ctx.lineWidth = 3;
+  ctx.strokeRect(40, 40, W - 80, H - 80);
+
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+
+  ctx.fillStyle = brand; ctx.font = '600 34px ' + serif;
+  ctx.fillText('WRITER COLLECTIVE', W / 2, 150);
+  ctx.strokeStyle = brand; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W / 2 - 120, 180); ctx.lineTo(W / 2 + 120, 180); ctx.stroke();
+
+  ctx.fillStyle = ink; ctx.font = '600 76px ' + serif;
+  let ty = 320;
+  wrapText(ctx, w.title, W - 220, 3).forEach(ln => { ctx.fillText(ln, W / 2, ty); ty += 96; });
+
+  ctx.fillStyle = muted; ctx.font = '34px ' + kai;
+  ctx.fillText(w.author + ' · ' + w.date, W / 2, ty + 20);
+
+  ctx.fillStyle = ink; ctx.font = '40px ' + kai;
+  let qy = ty + 150;
+  wrapText(ctx, pickQuote(w), W - 260, 5).forEach(ln => { ctx.fillText(ln, W / 2, qy); qy += 68; });
+
+  const seal = 130, sx = W - 200 - seal, sy = H - 200 - seal;
+  ctx.save();
+  ctx.translate(sx + seal / 2, sy + seal / 2);
+  ctx.rotate(-5 * Math.PI / 180);
+  ctx.fillStyle = brand; roundRect(ctx, -seal / 2, -seal / 2, seal, seal, 12); ctx.fill();
+  ctx.fillStyle = paper; ctx.font = '600 60px ' + kai; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('阅', 0, 4);
+  ctx.restore();
+  ctx.textBaseline = 'alphabetic';
+
+  ctx.fillStyle = muted; ctx.font = '26px ' + serif;
+  ctx.fillText('writer-collective', W / 2, H - 70);
+
+  return canvas;
+}
+function openShare() {
+  const canvas = genShareCard();
+  if (!canvas) return;
+  const w = WORKS[currentWork];
+  const img = document.getElementById('share-img');
+  img.src = canvas.toDataURL('image/png');
+  img.alt = w.title + ' · 分享卡片';
+  const dl = document.getElementById('share-download');
+  dl.href = img.src;
+  dl.download = (w.title || '作品') + '-分享卡.png';
+  document.getElementById('share-modal').hidden = false;
+  gcCount({ path: 'share-card/' + w.id, title: w.title, event: true });
+}
+function closeShare() {
+  const img = document.getElementById('share-img');
+  document.getElementById('share-modal').hidden = true;
+  img.removeAttribute('src');
 }
 
 const pad2 = x => String(x).padStart(2, '0');
@@ -1068,6 +1297,10 @@ function loadWorks() {
 
 function init() {
   applySystemTheme();
+  loadVoices();
+  if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) {
+    speechSynthesis.onvoiceschanged = loadVoices;
+  }
   try {
     if (localStorage.getItem('writr-serif') === '1') document.body.classList.add('serif');
     const s = parseInt(localStorage.getItem('writr-read-size'), 10);
@@ -1077,6 +1310,10 @@ function init() {
   window.addEventListener('keydown', e => {
     const tag = (e.target && e.target.tagName) || '';
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    if (!document.getElementById('share-modal').hidden) {
+      if (e.key === 'Escape') { e.preventDefault(); closeShare(); }
+      return;
+    }
     if (state.view === 'flip') {
       if (e.key === 'ArrowRight') { flipGo(1); }
       else if (e.key === 'ArrowLeft') { flipGo(-1); }
