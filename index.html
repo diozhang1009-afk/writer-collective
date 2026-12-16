@@ -1035,7 +1035,7 @@ function roundRect(ctx, x, y, w, h, r) {
 function genShareCard() {
   const w = WORKS[currentWork];
   if (!w) return null;
-  const W = 1080, H = 1440;
+  const W = 1080, H = 1960;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
@@ -1047,69 +1047,93 @@ function genShareCard() {
 
   // 深海渐变背景
   const bg = ctx.createLinearGradient(0, 0, 0, H);
-  bg.addColorStop(0, '#0a1624');
-  bg.addColorStop(0.55, '#0d1f33');
-  bg.addColorStop(1, '#0a1826');
-  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+  bg.addColorStop(0, '#0a1624'); bg.addColorStop(0.5, '#0d1f33'); bg.addColorStop(1, '#0a1826');
+  ctx.fillStyle = bg;
+  roundRect(ctx, 0, 0, W, H, 48); ctx.fill();
 
-  // 颗粒 / 浮游星光
-  for (let i = 0; i < 1300; i++) {
-    ctx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.06).toFixed(3) + ')';
-    ctx.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6);
-  }
+  // 水面波纹反光（银白波浪线）
+  const wave = (y, amp, wl, a) => {
+    ctx.strokeStyle = 'rgba(200,215,225,' + a + ')'; ctx.lineWidth = 1.5; ctx.beginPath();
+    for (let x = 0; x <= W; x += 6) {
+      const yy = y + Math.sin(x / wl) * amp;
+      if (x === 0) ctx.moveTo(x, yy); else ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  };
+  wave(120, 8, 120, 0.10); wave(220, 12, 160, 0.07); wave(360, 10, 140, 0.06);
+  wave(620, 14, 200, 0.06); wave(920, 12, 170, 0.05); wave(1280, 16, 220, 0.06);
+  wave(1560, 14, 180, 0.07); wave(1800, 10, 150, 0.08);
 
-  // 发光光斑（水母 / 光斑意象）
+  // 银白高光斑（水面反光）
+  const sheen = (x, y, r, a) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(200,215,225,' + a + ')');
+    g.addColorStop(1, 'rgba(200,215,225,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  };
+  sheen(820, 150, 90, 0.05); sheen(150, 520, 120, 0.05); sheen(900, 1080, 130, 0.05);
+
+  // 中部发光图案（鸟 / 波浪意象：一条大弧线 + 光斑）
   const glow = (x, y, r, a) => {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, 'rgba(127,212,232,' + a + ')');
     g.addColorStop(1, 'rgba(127,212,232,0)');
     ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
   };
-  glow(400, 380, 150, 0.20);
-  glow(520, 520, 90, 0.16);
-  glow(300, 560, 60, 0.14);
-  glow(430, 300, 40, 0.12);
-  glow(560, 360, 28, 0.12);
+  ctx.strokeStyle = 'rgba(127,212,232,0.32)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(260, 760);
+  ctx.quadraticCurveTo(430, 560, 560, 680);
+  ctx.quadraticCurveTo(690, 800, 820, 620);
+  ctx.stroke();
+  glow(420, 650, 120, 0.24);
+  glow(570, 700, 70, 0.18);
+  glow(330, 800, 55, 0.14);
+  glow(700, 560, 42, 0.14);
+  glow(500, 540, 36, 0.13);
 
   // 左上飘带（白色线性缎带 loop）
-  ctx.strokeStyle = 'rgba(238,244,248,0.9)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(238,244,248,0.92)'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(92, 152);
-  ctx.bezierCurveTo(150, 92, 232, 92, 232, 152);
-  ctx.bezierCurveTo(232, 212, 150, 212, 92, 152);
+  ctx.moveTo(100, 168);
+  ctx.bezierCurveTo(165, 100, 258, 100, 258, 168);
+  ctx.bezierCurveTo(258, 236, 165, 236, 100, 168);
   ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(92, 152);
-  ctx.quadraticCurveTo(64, 184, 76, 216);
+  ctx.moveTo(100, 168);
+  ctx.quadraticCurveTo(68, 204, 82, 240);
   ctx.stroke();
 
   // 左侧竖排英文品牌
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
-  ctx.fillStyle = 'rgba(238,244,248,0.55)'; ctx.font = '26px ' + sans;
-  'WRITER COLLECTIVE'.split('').forEach((ch, i) => ctx.fillText(ch, 120, 320 + i * 30));
+  ctx.fillStyle = 'rgba(238,244,248,0.6)'; ctx.font = '28px ' + sans;
+  'WRITER COLLECTIVE'.split('').forEach((ch, i) => ctx.fillText(ch, 130, 400 + i * 34));
 
   // 右侧竖排标题（中文，从右到左）
   ctx.fillStyle = white; ctx.font = '700 84px ' + serif;
   let row = 0, col = 0;
   Array.from(w.title).forEach(ch => {
-    ctx.fillText(ch, 918 - col * 96, 300 + row * 96);
+    ctx.fillText(ch, 950 - col * 102, 420 + row * 102);
     row++;
-    if (row >= 6) { row = 0; col++; }
+    if (row >= 7) { row = 0; col++; }
   });
+
+  // 日期（参考图分两行：年份白 + 月日青蓝大号）+ 作者
+  const d = w.date.split('/');
+  ctx.textAlign = 'left';
+  ctx.fillStyle = white; ctx.font = '500 42px ' + sans;
+  ctx.fillText(d[0], 150, 1320);
+  ctx.fillStyle = cyan; ctx.font = '700 92px ' + sans;
+  ctx.fillText(d[1] + ' . ' + d[2], 150, 1410);
+  ctx.fillStyle = grey; ctx.font = '30px ' + kai;
+  ctx.fillText(w.author, 150, 1470);
 
   // 金句（青蓝圆点 + 横排白字）
   ctx.fillStyle = cyan;
-  ctx.beginPath(); ctx.arc(150, 760, 7, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = white; ctx.font = '34px ' + serif; ctx.textAlign = 'left';
-  let qy = 770;
-  wrapText(ctx, pickQuote(w), W - 320, 4).forEach(ln => { ctx.fillText(ln, 150, qy); qy += 54; });
-
-  // 日期（大号粗体无衬线）+ 作者
-  const d = w.date.split('/');
-  ctx.fillStyle = white; ctx.font = '700 62px ' + sans;
-  ctx.fillText(d[0] + ' / ' + d[1] + ' / ' + d[2], 150, 1060);
-  ctx.fillStyle = grey; ctx.font = '30px ' + kai;
-  ctx.fillText(w.author, 150, 1110);
+  ctx.beginPath(); ctx.arc(150, 1560, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = white; ctx.font = '36px ' + serif;
+  let qy = 1570;
+  wrapText(ctx, pickQuote(w), W - 300, 3).forEach(ln => { ctx.fillText(ln, 150, qy); qy += 58; });
 
   // 二维码（白底小码，右下）+ 提示
   let qrOK = false;
@@ -1122,7 +1146,7 @@ function genShareCard() {
       const count = qr.getModuleCount();
       const cell = Math.max(2, Math.floor(176 / count));
       const qrPx = cell * count;
-      const qrX = W - 60 - qrPx - 28, qrY = 1140;
+      const qrX = W - 60 - qrPx - 28, qrY = 1760;
       ctx.fillStyle = '#ffffff';
       roundRect(ctx, qrX - 14, qrY - 14, qrPx + 28, qrPx + 28, 10); ctx.fill();
       ctx.fillStyle = '#0a1624';
@@ -1134,7 +1158,7 @@ function genShareCard() {
   }
   ctx.textAlign = 'right';
   ctx.fillStyle = grey; ctx.font = '22px ' + sans;
-  ctx.fillText(qrOK ? '长按识别 · 阅读全文' : 'writer-collective', W - 60, 1350);
+  ctx.fillText(qrOK ? '长按识别 · 阅读全文' : 'writer-collective', W - 60, 1910);
 
   return canvas;
 }
