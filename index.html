@@ -472,6 +472,7 @@
   </div>
 </div>
 
+<script src="qrcode.js"></script>
 <script src="works.js?v=11"></script>
 <script>
 let WORKS = window.WORKS || [];
@@ -1043,44 +1044,67 @@ function genShareCard() {
   const kai = '"STKaiti","KaiTi","华文楷体",serif';
   const ink = '#2b2823', muted = '#8c877c', brand = '#C8452B', paper = '#faf7f0';
 
+  // 纸色底 + 淡墨晕染
   ctx.fillStyle = paper; ctx.fillRect(0, 0, W, H);
-  const grad = ctx.createRadialGradient(W * 0.82, H * 0.12, 0, W * 0.82, H * 0.12, 520);
-  grad.addColorStop(0, 'rgba(120,120,110,0.14)');
+  const grad = ctx.createRadialGradient(W * 0.82, H * 0.10, 0, W * 0.82, H * 0.10, 540);
+  grad.addColorStop(0, 'rgba(120,120,110,0.13)');
   grad.addColorStop(1, 'rgba(120,120,110,0)');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(43,40,35,0.35)'; ctx.lineWidth = 3;
-  ctx.strokeRect(40, 40, W - 80, H - 80);
+  // 细边框
+  ctx.strokeStyle = 'rgba(43,40,35,0.32)'; ctx.lineWidth = 3;
+  ctx.strokeRect(42, 42, W - 84, H - 84);
 
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
 
+  // 顶部挂绳孔（书签打孔）
+  ctx.strokeStyle = 'rgba(43,40,35,0.45)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(W / 2, 108, 22, 0, Math.PI * 2); ctx.stroke();
+
+  // 刊名 + 细线
   ctx.fillStyle = brand; ctx.font = '600 34px ' + serif;
-  ctx.fillText('WRITER COLLECTIVE', W / 2, 150);
+  ctx.fillText('WRITER COLLECTIVE', W / 2, 200);
   ctx.strokeStyle = brand; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(W / 2 - 120, 180); ctx.lineTo(W / 2 + 120, 180); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W / 2 - 110, 228); ctx.lineTo(W / 2 + 110, 228); ctx.stroke();
 
-  ctx.fillStyle = ink; ctx.font = '600 76px ' + serif;
-  let ty = 320;
-  wrapText(ctx, w.title, W - 220, 3).forEach(ln => { ctx.fillText(ln, W / 2, ty); ty += 96; });
+  // 标题
+  ctx.fillStyle = ink; ctx.font = '600 72px ' + serif;
+  let ty = 350;
+  wrapText(ctx, w.title, W - 220, 2).forEach(ln => { ctx.fillText(ln, W / 2, ty); ty += 88; });
 
-  ctx.fillStyle = muted; ctx.font = '34px ' + kai;
-  ctx.fillText(w.author + ' · ' + w.date, W / 2, ty + 20);
+  // 作者 · 日期
+  ctx.fillStyle = muted; ctx.font = '32px ' + kai;
+  ctx.fillText(w.author + ' · ' + w.date, W / 2, ty + 36);
 
-  ctx.fillStyle = ink; ctx.font = '40px ' + kai;
-  let qy = ty + 150;
-  wrapText(ctx, pickQuote(w), W - 260, 5).forEach(ln => { ctx.fillText(ln, W / 2, qy); qy += 68; });
+  // 金句
+  ctx.fillStyle = ink; ctx.font = '38px ' + kai;
+  let qy = ty + 140;
+  wrapText(ctx, pickQuote(w), W - 260, 4).forEach(ln => { ctx.fillText(ln, W / 2, qy); qy += 62; });
 
-  const seal = 130, sx = W - 200 - seal, sy = H - 200 - seal;
-  ctx.save();
-  ctx.translate(sx + seal / 2, sy + seal / 2);
-  ctx.rotate(-5 * Math.PI / 180);
-  ctx.fillStyle = brand; roundRect(ctx, -seal / 2, -seal / 2, seal, seal, 12); ctx.fill();
-  ctx.fillStyle = paper; ctx.font = '600 60px ' + kai; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('阅', 0, 4);
-  ctx.restore();
-  ctx.textBaseline = 'alphabetic';
-
-  ctx.fillStyle = muted; ctx.font = '26px ' + serif;
-  ctx.fillText('writer-collective', W / 2, H - 70);
+  // 二维码（墨色、白底块）—— 长按识别跳转文章
+  let qrOK = false;
+  if (typeof qrcode === 'function') {
+    try {
+      const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+      const qr = qrcode(0, 'M');
+      qr.addData(base + '#/w/' + w.id);
+      qr.make();
+      const count = qr.getModuleCount();
+      const cell = Math.max(2, Math.floor(240 / count));
+      const qrPx = cell * count;
+      const qrX = (W - qrPx) / 2, qrY = 978;
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, qrX - 24, qrY - 24, qrPx + 48, qrPx + 48, 14); ctx.fill();
+      ctx.strokeStyle = 'rgba(43,40,35,0.14)'; ctx.lineWidth = 2;
+      roundRect(ctx, qrX - 24, qrY - 24, qrPx + 48, qrPx + 48, 14); ctx.stroke();
+      ctx.fillStyle = ink;
+      for (let r = 0; r < count; r++)
+        for (let c = 0; c < count; c++)
+          if (qr.isDark(r, c)) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
+      qrOK = true;
+    } catch (e) { qrOK = false; }
+  }
+  ctx.fillStyle = muted; ctx.font = '24px ' + serif;
+  ctx.fillText(qrOK ? '长按识别二维码 · 阅读全文' : 'writer-collective', W / 2, 1285);
 
   return canvas;
 }
