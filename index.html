@@ -1040,47 +1040,78 @@ function genShareCard() {
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const serif = '"Iowan Old Style","Baskerville","Songti SC","STSong","SimSun",Georgia,serif';
-  const kai = '"STKaiti","KaiTi","华文楷体",serif';
-  const ink = '#2b2823', muted = '#8c877c', brand = '#C8452B', paper = '#faf7f0';
+  const serif = '"Songti SC","STSong","SimSun",serif';
+  const sans = '"Microsoft YaHei","PingFang SC",sans-serif';
+  const kai = '"KaiTi","STKaiti",serif';
+  const white = '#eef4f8', grey = '#8aa6bc', cyan = '#7fd4e8';
 
-  // 纸色底 + 淡墨晕染
-  ctx.fillStyle = paper; ctx.fillRect(0, 0, W, H);
-  const grad = ctx.createRadialGradient(W * 0.82, H * 0.10, 0, W * 0.82, H * 0.10, 540);
-  grad.addColorStop(0, 'rgba(120,120,110,0.13)');
-  grad.addColorStop(1, 'rgba(120,120,110,0)');
-  ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
-  // 细边框
-  ctx.strokeStyle = 'rgba(43,40,35,0.32)'; ctx.lineWidth = 3;
-  ctx.strokeRect(42, 42, W - 84, H - 84);
+  // 深海渐变背景
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0a1624');
+  bg.addColorStop(0.55, '#0d1f33');
+  bg.addColorStop(1, '#0a1826');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
 
+  // 颗粒 / 浮游星光
+  for (let i = 0; i < 1300; i++) {
+    ctx.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.06).toFixed(3) + ')';
+    ctx.fillRect(Math.random() * W, Math.random() * H, 1.6, 1.6);
+  }
+
+  // 发光光斑（水母 / 光斑意象）
+  const glow = (x, y, r, a) => {
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, 'rgba(127,212,232,' + a + ')');
+    g.addColorStop(1, 'rgba(127,212,232,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  };
+  glow(400, 380, 150, 0.20);
+  glow(520, 520, 90, 0.16);
+  glow(300, 560, 60, 0.14);
+  glow(430, 300, 40, 0.12);
+  glow(560, 360, 28, 0.12);
+
+  // 左上飘带（白色线性缎带 loop）
+  ctx.strokeStyle = 'rgba(238,244,248,0.9)'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(92, 152);
+  ctx.bezierCurveTo(150, 92, 232, 92, 232, 152);
+  ctx.bezierCurveTo(232, 212, 150, 212, 92, 152);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(92, 152);
+  ctx.quadraticCurveTo(64, 184, 76, 216);
+  ctx.stroke();
+
+  // 左侧竖排英文品牌
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(238,244,248,0.55)'; ctx.font = '26px ' + sans;
+  'WRITER COLLECTIVE'.split('').forEach((ch, i) => ctx.fillText(ch, 120, 320 + i * 30));
 
-  // 顶部挂绳孔（书签打孔）
-  ctx.strokeStyle = 'rgba(43,40,35,0.45)'; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.arc(W / 2, 108, 22, 0, Math.PI * 2); ctx.stroke();
+  // 右侧竖排标题（中文，从右到左）
+  ctx.fillStyle = white; ctx.font = '700 84px ' + serif;
+  let row = 0, col = 0;
+  Array.from(w.title).forEach(ch => {
+    ctx.fillText(ch, 918 - col * 96, 300 + row * 96);
+    row++;
+    if (row >= 6) { row = 0; col++; }
+  });
 
-  // 刊名 + 细线
-  ctx.fillStyle = brand; ctx.font = '600 34px ' + serif;
-  ctx.fillText('WRITER COLLECTIVE', W / 2, 200);
-  ctx.strokeStyle = brand; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.moveTo(W / 2 - 110, 228); ctx.lineTo(W / 2 + 110, 228); ctx.stroke();
+  // 金句（青蓝圆点 + 横排白字）
+  ctx.fillStyle = cyan;
+  ctx.beginPath(); ctx.arc(150, 760, 7, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = white; ctx.font = '34px ' + serif; ctx.textAlign = 'left';
+  let qy = 770;
+  wrapText(ctx, pickQuote(w), W - 320, 4).forEach(ln => { ctx.fillText(ln, 150, qy); qy += 54; });
 
-  // 标题
-  ctx.fillStyle = ink; ctx.font = '600 72px ' + serif;
-  let ty = 350;
-  wrapText(ctx, w.title, W - 220, 2).forEach(ln => { ctx.fillText(ln, W / 2, ty); ty += 88; });
+  // 日期（大号粗体无衬线）+ 作者
+  const d = w.date.split('/');
+  ctx.fillStyle = white; ctx.font = '700 62px ' + sans;
+  ctx.fillText(d[0] + ' / ' + d[1] + ' / ' + d[2], 150, 1060);
+  ctx.fillStyle = grey; ctx.font = '30px ' + kai;
+  ctx.fillText(w.author, 150, 1110);
 
-  // 作者 · 日期
-  ctx.fillStyle = muted; ctx.font = '32px ' + kai;
-  ctx.fillText(w.author + ' · ' + w.date, W / 2, ty + 36);
-
-  // 金句
-  ctx.fillStyle = ink; ctx.font = '38px ' + kai;
-  let qy = ty + 140;
-  wrapText(ctx, pickQuote(w), W - 260, 4).forEach(ln => { ctx.fillText(ln, W / 2, qy); qy += 62; });
-
-  // 二维码（墨色、白底块）—— 长按识别跳转文章
+  // 二维码（白底小码，右下）+ 提示
   let qrOK = false;
   if (typeof qrcode === 'function') {
     try {
@@ -1089,22 +1120,21 @@ function genShareCard() {
       qr.addData(base + '#/w/' + w.id);
       qr.make();
       const count = qr.getModuleCount();
-      const cell = Math.max(2, Math.floor(240 / count));
+      const cell = Math.max(2, Math.floor(176 / count));
       const qrPx = cell * count;
-      const qrX = (W - qrPx) / 2, qrY = 978;
+      const qrX = W - 60 - qrPx - 28, qrY = 1140;
       ctx.fillStyle = '#ffffff';
-      roundRect(ctx, qrX - 24, qrY - 24, qrPx + 48, qrPx + 48, 14); ctx.fill();
-      ctx.strokeStyle = 'rgba(43,40,35,0.14)'; ctx.lineWidth = 2;
-      roundRect(ctx, qrX - 24, qrY - 24, qrPx + 48, qrPx + 48, 14); ctx.stroke();
-      ctx.fillStyle = ink;
+      roundRect(ctx, qrX - 14, qrY - 14, qrPx + 28, qrPx + 28, 10); ctx.fill();
+      ctx.fillStyle = '#0a1624';
       for (let r = 0; r < count; r++)
         for (let c = 0; c < count; c++)
           if (qr.isDark(r, c)) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
       qrOK = true;
     } catch (e) { qrOK = false; }
   }
-  ctx.fillStyle = muted; ctx.font = '24px ' + serif;
-  ctx.fillText(qrOK ? '长按识别二维码 · 阅读全文' : 'writer-collective', W / 2, 1285);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = grey; ctx.font = '22px ' + sans;
+  ctx.fillText(qrOK ? '长按识别 · 阅读全文' : 'writer-collective', W - 60, 1350);
 
   return canvas;
 }
