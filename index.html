@@ -392,6 +392,18 @@
   .footer-stat-link { color: var(--faint); text-decoration: none; margin-left: 5px;
     opacity: .55; transition: opacity .2s; letter-spacing: 0; }
   .footer-stat-link:hover { opacity: 1; color: var(--muted); }
+  /* 作者榜统计页 */
+  .stats-list { max-width: 620px; margin-top: 26px; }
+  .stats-row { display: flex; align-items: center; gap: 18px; padding: 15px 2px;
+    border-bottom: 1px solid var(--line); }
+  .stats-rank { width: 34px; font-family: Georgia, serif; font-size: 22px; font-weight: 700;
+    color: var(--faint); text-align: center; flex-shrink: 0; }
+  .stats-rank.top { color: var(--brand); }
+  .stats-name { font-size: 17px; font-weight: 600; min-width: 96px; flex-shrink: 0; }
+  .stats-bar { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .stats-bar-fill { height: 100%; background: var(--brand); border-radius: 3px; transition: width .6s ease; }
+  .stats-count { font-size: 14px; color: var(--faint); white-space: nowrap; flex-shrink: 0; }
+  .stats-note { margin-top: 14px; color: var(--faint); font-size: 12px; }
 </style>
 <script>
   /* 访问统计：注册 https://www.goatcounter.com 后，
@@ -435,6 +447,7 @@
     <nav class="tabs">
       <button class="tab active" id="tab-home" onclick="goHome()">首页</button>
       <button class="tab" id="tab-catalog" onclick="goCatalog()">作品目录</button>
+      <button class="tab" id="tab-stats" onclick="goStats()">作者榜</button>
     </nav>
   </div>
 </header>
@@ -451,6 +464,11 @@
   </section>
   <section id="view-reading" hidden=""></section>
   <section id="view-flip" hidden=""></section>
+  <section id="view-stats" hidden="">
+    <h2 class="page-title">作者榜</h2>
+    <p class="page-sub">作品数前 5 名的作者。</p>
+    <div id="stats-body"></div>
+  </section>
 </main>
 
 <footer class="site">
@@ -526,7 +544,7 @@ const $ = s => document.querySelector(s);
 
 function show(id, after) {
   const apply = () => {
-    ['home', 'catalog', 'reading', 'flip'].forEach(v => { $('#view-' + v).hidden = (v !== id); });
+    ['home', 'catalog', 'reading', 'flip', 'stats'].forEach(v => { $('#view-' + v).hidden = (v !== id); });
     void document.body.offsetHeight; // 强制重排，否则 scrollTo 会被旧文档高度裁剪
     window.scrollTo(0, 0);
     if (after) after();
@@ -548,6 +566,7 @@ function show(id, after) {
 function setTab(id) {
   $('#tab-home').classList.toggle('active', id === 'home');
   $('#tab-catalog').classList.toggle('active', id === 'catalog');
+  $('#tab-stats').classList.toggle('active', id === 'stats');
 }
 
 // 离开阅读页时清掉深链，避免 URL 与实际内容不一致
@@ -577,6 +596,47 @@ function goCatalog() {
     if (!catalogRendered) { renderCatalog(true); catalogRendered = true; }
     window.scrollTo(0, catalogScroll);
   });
+}
+
+let statsRendered = false;
+function goStats() {
+  state.view = 'stats';
+  currentWork = null;
+  stopSpeech();
+  document.title = 'Writer Collective';
+  clearHash();
+  setTab('stats');
+  show('stats', () => {
+    if (state.view !== 'stats') return;
+    if (!statsRendered) { renderStats(); statsRendered = true; }
+  });
+}
+function renderStats() {
+  const cnt = {};
+  WORKS.forEach(w => { cnt[w.author] = (cnt[w.author] || 0) + 1; });
+  const arr = Object.entries(cnt).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh'));
+  const top = arr.slice(0, 5);
+  const max = top[0][1];
+  let prevCount = null, prevRank = 0;
+  const rows = top.map(([author, n], i) => {
+    const rank = (n === prevCount) ? prevRank : (i + 1);
+    prevCount = n; prevRank = rank;
+    const pct = Math.max(4, Math.round(n / max * 100));
+    return '<div class="stats-row">' +
+      '<span class="stats-rank' + (rank <= 3 ? ' top' : '') + '">' + rank + '</span>' +
+      '<span class="stats-name">' + esc(author) + '</span>' +
+      '<div class="stats-bar"><div class="stats-bar-fill" style="width:' + pct + '%"></div></div>' +
+      '<span class="stats-count">' + n + ' 篇</span>' +
+      '</div>';
+  }).join('');
+  const fifth = top[4][1];
+  const tiedTotal = arr.filter(x => x[1] === fifth).length;
+  let note = '';
+  if (tiedTotal > 1) {
+    const shown = top.filter(x => x[1] === fifth).length;
+    note = '<p class="stats-note">注：' + fifth + ' 篇的作者共 ' + tiedTotal + ' 位，榜单展示 ' + shown + ' 位</p>';
+  }
+  $('#stats-body').innerHTML = '<div class="stats-list">' + rows + '</div>' + note;
 }
 
 let flipOrder = [];
