@@ -410,6 +410,13 @@
     background: rgba(200, 69, 43, 0.05); font-size: 13px; line-height: 1.75; color: var(--muted); }
   .content-notice .cn-mark { color: var(--brand); font-weight: 600; white-space: nowrap;
     letter-spacing: 0.5px; flex-shrink: 0; }
+  /* 已屏蔽篇目 */
+  .blocked-note { margin: 72px auto; max-width: 520px; padding: 52px 24px; text-align: center;
+    border: 1px dashed var(--line); border-radius: 6px;
+    color: var(--faint); font-size: 15px; letter-spacing: 2px; }
+  .blocked-badge { display: inline-block; margin-left: 8px; padding: 1px 7px;
+    border: 1px solid var(--line); border-radius: 3px;
+    color: var(--faint); font-size: 11px; letter-spacing: 0.5px; vertical-align: 1px; }
 </style>
 <script>
   /* 访问统计：注册 https://www.goatcounter.com 后，
@@ -673,7 +680,7 @@ function cardHTML(w, cls, delay) {
   return '<div class="catalog-item ' + cls + '"' + d + ' onclick="openWork(' + WORKS.indexOf(w) + ')">' +
     '<div>' +
       '<div class="work-title">' + esc(w.title) + '</div>' +
-      '<div class="work-meta"><span class="meta-author">' + esc(w.author) + '</span><span class="meta-sep"></span><span class="meta-date">' + w.date + '</span><span class="meta-sep"></span><span class="meta-words">' + len + ' 字</span></div>' +
+      '<div class="work-meta"><span class="meta-author">' + esc(w.author) + '</span><span class="meta-sep"></span><span class="meta-date">' + w.date + '</span><span class="meta-sep"></span><span class="meta-words">' + len + ' 字</span>' + (BLOCKED_WORKS.has(w.id) ? '<span class="blocked-badge">暂不可读</span>' : '') + '</div>' +
     '</div>' +
     '<div class="right">' + tagChips(w.tags) + '</div>' +
   '</div>';
@@ -865,6 +872,7 @@ function openWork(i) {
   const mins = Math.max(1, Math.round(len / 400));
   const first = w.text.charAt(0);
   const noDrop = OPENERS.indexOf(first) !== -1;
+  const blocked = BLOCKED_WORKS.has(w.id);
 
   const nav =
     (prev ? '<div class="read-nav-side"><button class="read-nav-btn" onclick="openWork(' + (idx - 1) + ')">' +
@@ -894,19 +902,22 @@ function openWork(i) {
           '<button class="tool-btn" data-theme-btn="light" onclick="setTheme(\'light\')">亮</button>' +
           '<button class="tool-btn" data-theme-btn="paper" onclick="setTheme(\'paper\')">纸</button>' +
           '<button class="tool-btn" data-theme-btn="dark" onclick="setTheme(\'dark\')">暗</button></div>' +
+        (blocked ? '' :
         '<div class="tool-group"><span class="tool-group-label">朗读</span>' +
           '<button class="tool-btn" id="speak-btn" onclick="toggleSpeak()">朗读</button>' +
           '<select class="tool-select" id="voice-select" onchange="onVoiceChange(this.value)" aria-label="选择朗读音色"></select></div>' +
         '<div class="tool-group"><span class="tool-group-label">分享</span>' +
-          '<button class="tool-btn" onclick="openShare()">生成分享卡</button></div>' +
+          '<button class="tool-btn" onclick="openShare()">生成分享卡</button></div>') +
       '</div>' +
       '<div class="reading-head">' +
         '<h1>' + esc(w.title) + '</h1>' +
         '<div class="byline"><span>' + esc(w.author) + '</span><span class="dot">·</span><span>' + w.date + '</span>' + tagChips(w.tags) + '</div>' +
         '<div class="reading-meta">' + len + ' 字 · 约 ' + mins + ' 分钟</div>' +
       '</div>' +
-      (NOTICE_WORKS[w.id] ? '<div class="content-notice"><span class="cn-mark">内容提示</span><span>' + esc(NOTICE_WORKS[w.id].note) + '</span></div>' : '') +
-      '<article class="reading"><div class="body' + (noDrop ? ' no-drop' : '') + '">' + esc(w.text) + '</div></article>' +
+      (!blocked && NOTICE_WORKS[w.id] ? '<div class="content-notice"><span class="cn-mark">内容提示</span><span>' + esc(NOTICE_WORKS[w.id].note) + '</span></div>' : '') +
+      (blocked
+        ? '<div class="blocked-note">这篇作品暂时无法阅读</div>'
+        : '<article class="reading"><div class="body' + (noDrop ? ' no-drop' : '') + '">' + esc(w.text) + '</div></article>') +
       '<div class="read-nav">' + nav + '</div>' +
     '</div>';
 
@@ -1086,6 +1097,8 @@ function wrapText(ctx, text, maxWidth, maxLines) {
   }
   return lines;
 }
+// 已屏蔽篇目：列表保留，正文不展示
+const BLOCKED_WORKS = new Set([83]);
 // 内容提示与分享降级：虚构作品中含强烈隐喻/暴力表达的篇目
 const NOTICE_WORKS = {
   83: {
