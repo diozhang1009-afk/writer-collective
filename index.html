@@ -404,6 +404,12 @@
   .stats-bar-fill { height: 100%; background: var(--brand); border-radius: 3px; transition: width .6s ease; }
   .stats-count { font-size: 14px; color: var(--faint); white-space: nowrap; flex-shrink: 0; }
   .stats-note { margin-top: 14px; color: var(--faint); font-size: 12px; }
+  /* 内容提示条（虚构作品中的强烈表达） */
+  .content-notice { display: flex; gap: 10px; align-items: baseline; margin: 26px 0 0;
+    padding: 12px 16px; border-left: 3px solid var(--brand); border-radius: 0 4px 4px 0;
+    background: rgba(200, 69, 43, 0.05); font-size: 13px; line-height: 1.75; color: var(--muted); }
+  .content-notice .cn-mark { color: var(--brand); font-weight: 600; white-space: nowrap;
+    letter-spacing: 0.5px; flex-shrink: 0; }
 </style>
 <script>
   /* 访问统计：注册 https://www.goatcounter.com 后，
@@ -899,6 +905,7 @@ function openWork(i) {
         '<div class="byline"><span>' + esc(w.author) + '</span><span class="dot">·</span><span>' + w.date + '</span>' + tagChips(w.tags) + '</div>' +
         '<div class="reading-meta">' + len + ' 字 · 约 ' + mins + ' 分钟</div>' +
       '</div>' +
+      (NOTICE_WORKS[w.id] ? '<div class="content-notice"><span class="cn-mark">内容提示</span><span>' + esc(NOTICE_WORKS[w.id].note) + '</span></div>' : '') +
       '<article class="reading"><div class="body' + (noDrop ? ' no-drop' : '') + '">' + esc(w.text) + '</div></article>' +
       '<div class="read-nav">' + nav + '</div>' +
     '</div>';
@@ -1079,7 +1086,16 @@ function wrapText(ctx, text, maxWidth, maxLines) {
   }
   return lines;
 }
+// 内容提示与分享降级：虚构作品中含强烈隐喻/暴力表达的篇目
+const NOTICE_WORKS = {
+  83: {
+    note: '本文含暴力与强烈隐喻表达，属虚构文学作品，建议成年读者阅读。',
+    quote: '弗兰茨·波格雷里奇主要职业是戏剧家，他自认为逃脱了超现实主义的群体。'
+  }
+};
 function pickQuote(w) {
+  const override = NOTICE_WORKS[w.id] && NOTICE_WORKS[w.id].quote;
+  if (override) return override;
   const paras = (w.text || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
   const clean = (paras[0] || '').replace(/^[「『“"（(]/, '').replace(/\s+/g, '');
   return clean.length <= 62 ? clean : clean.slice(0, 62) + '……';
