@@ -41,8 +41,8 @@
     --read-size: 16px;
     --bg: #ffffff;
     --text: #161616;
-    --muted: #8a8a8a;
-    --faint: #c0c0c0;
+    --muted: #6b675e;
+    --faint: #767168;
     --line: #ececec;
     --hover: #f6f6f6;
     --accent: #161616;
@@ -58,7 +58,7 @@
     --bg: #131414;
     --text: #e8e6e1;
     --muted: #9a968c;
-    --faint: #5c5a54;
+    --faint: #84817a;
     --line: #26282a;
     --hover: #1c1e1f;
     --accent: #e8e6e1;
@@ -73,8 +73,8 @@
   [data-theme="paper"] {
     --bg: #faf7f0;
     --text: #2b2823;
-    --muted: #8c877c;
-    --faint: #c8c1b2;
+    --muted: #6b665a;
+    --faint: #756f60;
     --line: #e8e1d2;
     --hover: #f2eee5;
     --accent: #2b2823;
@@ -158,6 +158,14 @@
     .chips { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 4px; scrollbar-width: none; }
     .chips::-webkit-scrollbar { display: none; }
     .chip { flex: none; }
+    .tabs { gap: 2px; }
+    .tab { padding: 10px 11px; }
+    .masthead-meta { font-size: 12px; line-height: 1.9; text-wrap: pretty; }
+    .season-head { flex-wrap: wrap; row-gap: 5px; padding-right: 22px; }
+    .season-glyph { flex-basis: 56px; width: 56px; height: 56px; }
+    .season-name { font-size: 16px; }
+    .season-meta { order: 5; flex: 1 1 100%; padding-left: 68px; font-size: 11px; line-height: 1.7; }
+    .chevron { order: 4; margin-left: auto; }
   }
 
   /* section headings */
@@ -185,6 +193,50 @@
   .season:not([open]) .season-head { border-bottom-color: transparent; }
   .season[open] > .season-head .chevron { transform: rotate(90deg); color: var(--brand); }
   .season-body { padding-top: 4px; }
+
+  /* 节气封面（当季展开顶部的大图横幅） */
+  .season-cover {
+    position: relative; overflow: hidden; border-radius: 12px;
+    margin: 4px 0 16px; padding: 20px 22px;
+    background-size: cover; background-position: center;
+    color: #2b2823;
+  }
+  .season-cover::before {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(95deg, rgba(250,247,240,.94) 0%, rgba(250,247,240,.72) 45%, rgba(250,247,240,.18) 100%);
+  }
+  [data-theme="dark"] .season-cover { color: #e8e6e1; }
+  [data-theme="dark"] .season-cover::before {
+    background: linear-gradient(95deg, rgba(19,20,20,.94) 0%, rgba(19,20,20,.72) 45%, rgba(19,20,20,.18) 100%);
+  }
+  [data-theme="light"] .season-cover::before {
+    background: linear-gradient(95deg, rgba(255,255,255,.94) 0%, rgba(255,255,255,.72) 45%, rgba(255,255,255,.2) 100%);
+  }
+  .season-cover[data-season="spring"] { background-image: url(seasons/spring-paper.webp); }
+  .season-cover[data-season="summer"] { background-image: url(seasons/summer-paper.webp); }
+  .season-cover[data-season="autumn"] { background-image: url(seasons/autumn-paper.webp); }
+  .season-cover[data-season="winter"] { background-image: url(seasons/winter-paper.webp); }
+  [data-theme="dark"] .season-cover[data-season="spring"] { background-image: url(seasons/spring-ink.webp); }
+  [data-theme="dark"] .season-cover[data-season="summer"] { background-image: url(seasons/summer-ink.webp); }
+  [data-theme="dark"] .season-cover[data-season="autumn"] { background-image: url(seasons/autumn-ink.webp); }
+  [data-theme="dark"] .season-cover[data-season="winter"] { background-image: url(seasons/winter-ink.webp); }
+  .cover-inner { position: relative; display: flex; flex-direction: column; gap: 6px; max-width: 76%; }
+  .cover-kicker { font-family: var(--font-mono); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .72; }
+  .cover-title { font-family: var(--font-serif); font-size: 30px; font-weight: 600; letter-spacing: .08em; line-height: 1.1; }
+  .cover-verse { font-family: var(--font-serif); font-style: italic; font-size: 14px; opacity: .85; }
+  .cover-meta { font-family: var(--font-mono); font-size: 12px; opacity: .7; font-variant-numeric: tabular-nums; }
+  .cover-seal {
+    position: absolute; right: 18px; bottom: 16px; width: 46px; height: 46px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-serif); font-size: 22px; color: #C8452B;
+    border: 2px solid #C8452B; border-radius: 6px; transform: rotate(-4deg);
+  }
+  @media (max-width: 640px) {
+    .season-cover { padding: 16px 18px; }
+    .cover-inner { max-width: 72%; }
+    .cover-title { font-size: 26px; }
+    .cover-seal { width: 40px; height: 40px; font-size: 19px; right: 14px; bottom: 12px; }
+  }
 
   /* periods */
   .period { border-top: 1px solid var(--line); }
@@ -285,10 +337,12 @@
   article.reading .body { white-space: pre-line; font-size: var(--read-size); line-height: 2.05; color: var(--text); }
   article.reading .body:not(.no-drop)::first-letter {
     font-family: var(--font-serif);
+    font-weight: 600;
     float: left;
-    font-size: 3.15em;
-    line-height: .85;
-    padding: .06em .14em 0 0;
+    font-size: 2.9em;
+    line-height: .88;
+    padding: .08em .14em 0 0;
+    letter-spacing: -.02em;
     color: var(--text);
   }
   body.serif article.reading .body { font-family: var(--font-serif); }
@@ -340,28 +394,43 @@
   .flip-back:hover { color: var(--text); border-color: var(--muted); }
   .flip-back:active { transform: scale(.96); }
   .flipbook { position: relative; width: 100%; aspect-ratio: 4 / 5; perspective: 2200px; }
+  .flipbook::after {
+    content: ''; position: absolute; left: 9px; right: -7px; bottom: -9px; top: 7px;
+    border-radius: 10px; background: var(--line); opacity: .6; z-index: 0;
+    box-shadow: 0 14px 34px rgba(0,0,0,.12);
+  }
   .bp-page {
     position: absolute; inset: 0;
-    background: var(--chip-bg);
+    background:
+      linear-gradient(108deg, rgba(0,0,0,.025) 0%, rgba(0,0,0,0) 9%, rgba(0,0,0,0) 90%, rgba(0,0,0,.028) 100%),
+      var(--chip-bg);
     border: 1px solid var(--line);
     border-radius: 10px;
-    box-shadow: 0 2px 5px rgba(0,0,0,.04), 0 16px 40px rgba(0,0,0,.09);
+    box-shadow: 0 1px 2px rgba(0,0,0,.05), 0 5px 14px rgba(0,0,0,.07), 0 20px 48px rgba(0,0,0,.13);
     transform-origin: left center;
     backface-visibility: hidden;
     -webkit-backface-visibility: hidden;
-    transition: transform .68s cubic-bezier(.35,.12,.16,1);
+    transition: transform .72s cubic-bezier(.32,.08,.24,1), box-shadow .72s cubic-bezier(.32,.08,.24,1);
     padding: 44px 46px 60px;
     overflow: hidden;
     font-size: 16px; line-height: 1.9; color: var(--text);
     touch-action: pan-y;
     user-select: none;
   }
-  .bp-page.flipped { transform: rotateY(-178deg); }
+  .bp-page.flipped { transform: rotateY(-178deg); box-shadow: 0 2px 8px rgba(0,0,0,.1), 0 10px 30px rgba(0,0,0,.16); }
   .bp-page::before {
-    content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 40px;
-    background: linear-gradient(90deg, rgba(0,0,0,.055), rgba(0,0,0,0));
+    content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 38px;
+    background: linear-gradient(90deg, rgba(0,0,0,.085), rgba(0,0,0,.02) 34%, rgba(0,0,0,0));
+    border-right: 1px solid rgba(0,0,0,.035);
     pointer-events: none;
   }
+  .bp-page::after {
+    content: ''; position: absolute; top: 0; right: 0; bottom: 44px; width: 20px;
+    background: linear-gradient(270deg, rgba(0,0,0,.06), rgba(0,0,0,0));
+    opacity: .55; pointer-events: none;
+    transition: opacity .72s cubic-bezier(.32,.08,.24,1);
+  }
+  .bp-page.flipped::after { opacity: 0; }
   .bp-title { font-family: var(--font-serif); font-size: 22px; font-weight: 600; line-height: 1.35; margin: 0 0 6px; }
   .bp-byline { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin: 0 0 22px; }
   .bp-para { margin: 0 0 1em; line-height: 1.9; }
@@ -401,7 +470,10 @@
   .stats-rank.top { color: var(--brand); }
   .stats-name { font-size: 17px; font-weight: 600; min-width: 96px; flex-shrink: 0; }
   .stats-bar { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
-  .stats-bar-fill { height: 100%; background: var(--brand); border-radius: 3px; transition: width .6s ease; }
+  .stats-bar-fill { height: 100%; background: var(--brand); border-radius: 3px;
+    transform-origin: left center; animation: barGrow .8s cubic-bezier(.2,.7,.3,1) both; }
+  @keyframes barGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @media (prefers-reduced-motion: reduce) { .stats-bar-fill { animation: none; } }
   .stats-count { font-size: 14px; color: var(--faint); white-space: nowrap; flex-shrink: 0; }
   .stats-note { margin-top: 14px; color: var(--faint); font-size: 12px; }
   /* 内容提示条（虚构作品中的强烈表达） */
@@ -417,6 +489,11 @@
   .blocked-badge { display: inline-block; margin-left: 8px; padding: 1px 7px;
     border: 1px solid var(--line); border-radius: 3px;
     color: var(--faint); font-size: 11px; letter-spacing: 0.5px; vertical-align: 1px; }
+
+  /* 键盘焦点可见（鼠标点击不显示环） */
+  button, a, summary, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; border-radius: 4px; }
+  .search-input:focus-visible, .tool-select:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
 </style>
 <script>
   /* 访问统计：注册 https://www.goatcounter.com 后，
@@ -648,8 +725,8 @@ function renderStats() {
   const tiedTotal = arr.filter(x => x[1] === fifth).length;
   let note = '';
   if (tiedTotal > 1) {
-    const shown = top.filter(x => x[1] === fifth).length;
-    note = '<p class="stats-note">注：' + fifth + ' 篇的作者共 ' + tiedTotal + ' 位，榜单展示 ' + shown + ' 位</p>';
+    const tiedRank = top.findIndex(x => x[1] === fifth) + 1;
+    note = '<p class="stats-note">注：与 ' + fifth + ' 篇并列第 ' + tiedRank + ' 名的作者共 ' + tiedTotal + ' 位，均已展示。</p>';
   }
   $('#stats-body').innerHTML = '<div class="stats-list">' + rows + '</div>' + note;
 }
@@ -687,37 +764,57 @@ function cardHTML(w, cls, delay) {
   '</div>';
 }
 
+// 按节气（立春/立夏/立秋/立冬）划分季度，1-2 月归入上一年冬季
+function seasonOf(dateStr) {
+  const [y, m, d] = dateStr.split('/').map(Number);
+  const md = m * 100 + d;
+  if (md >= 1107 || md < 204) return { key: 'winter', year: md < 204 ? y - 1 : y };
+  if (md < 506) return { key: 'spring', year: y };
+  if (md < 808) return { key: 'summer', year: y };
+  return { key: 'autumn', year: y };
+}
+const SEASON_NAMES = { spring: '早春', summer: '盛夏', autumn: '晚秋', winter: '暖冬' };
+const SEASON_ART = { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' };
+const SEASON_SEAL = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' };
+const SEASON_VERSE = {
+  spring: '东风解冻，蛰虫始振',
+  summer: '日长篱落，蛙声一片',
+  autumn: '蒹葭苍苍，白露为霜',
+  winter: '岁云暮矣，宜待春归'
+};
+const worksByDate = d => WORKS.filter(w => w.date === d);
+function periodHTML(p, idx) {
+  const works = worksByDate(p.date);
+  const isOpen = idx === 0;
+  const body = works.length
+    ? '<div class="period-body"><p class="period-note">' + p.note + '</p><div class="work-list">' +
+        works.map(w => cardHTML(w, '', '')).join('') + '</div></div>'
+    : '<div class="period-body"><p class="period-note">' + p.note + '</p><p class="period-empty">暂无作品 · 即将更新</p></div>';
+  return '<details class="period"' + (isOpen ? ' open' : '') + '>' +
+    '<summary><span class="period-head">' +
+      '<span class="period-vol">Vol. ' + String(PERIODS.length - idx).padStart(2, '0') + '</span>' +
+      '<span class="period-date">' + p.date + '</span>' +
+      (idx === 0 ? '<span class="period-new">新</span>' : '') +
+      '<span class="period-count">' + works.length + ' 篇</span>' +
+    '</span><span class="chevron">▸</span></summary>' + body + '</details>';
+}
+function coverHTMLFor(g) {
+  const total = g.items.reduce((n, it) => n + worksByDate(it.p.date).length, 0);
+  const ds = g.items.map(it => it.p.date);
+  const range = ds.length > 1 ? ds[ds.length - 1] + ' – ' + ds[0] : ds[0];
+  return '<div class="season-cover" data-season="' + g.key + '">' +
+    '<div class="cover-inner">' +
+      '<span class="cover-kicker">' + SEASON_NAMES[g.key] + ' · ' + g.year + '</span>' +
+      '<span class="cover-title">' + SEASON_NAMES[g.key] + '</span>' +
+      '<span class="cover-verse">' + SEASON_VERSE[g.key] + '</span>' +
+      '<span class="cover-meta">' + g.items.length + ' 期 · ' + total + ' 篇 · ' + range + '</span>' +
+    '</div>' +
+    '<span class="cover-seal">' + SEASON_SEAL[g.key] + '</span>' +
+  '</div>';
+}
+let _homeGroups = [];
+
 function renderHome() {
-  const worksByDate = d => WORKS.filter(w => w.date === d);
-
-  function periodHTML(p, idx) {
-    const works = worksByDate(p.date);
-    const isOpen = idx === 0;
-    const body = works.length
-      ? '<div class="period-body"><p class="period-note">' + p.note + '</p><div class="work-list">' +
-          works.map(w => cardHTML(w, '', '')).join('') + '</div></div>'
-      : '<div class="period-body"><p class="period-note">' + p.note + '</p><p class="period-empty">暂无作品 · 即将更新</p></div>';
-    return '<details class="period"' + (isOpen ? ' open' : '') + '>' +
-      '<summary><span class="period-head">' +
-        '<span class="period-vol">Vol. ' + String(PERIODS.length - idx).padStart(2, '0') + '</span>' +
-        '<span class="period-date">' + p.date + '</span>' +
-        (idx === 0 ? '<span class="period-new">新</span>' : '') +
-        '<span class="period-count">' + works.length + ' 篇</span>' +
-      '</span><span class="chevron">▸</span></summary>' + body + '</details>';
-  }
-
-  // 按节气（立春/立夏/立秋/立冬）划分季度，1-2 月归入上一年冬季
-  function seasonOf(dateStr) {
-    const [y, m, d] = dateStr.split('/').map(Number);
-    const md = m * 100 + d;
-    if (md >= 1107 || md < 204) return { key: 'winter', year: md < 204 ? y - 1 : y };
-    if (md < 506) return { key: 'spring', year: y };
-    if (md < 808) return { key: 'summer', year: y };
-    return { key: 'autumn', year: y };
-  }
-  const SEASON_NAMES = { spring: '早春', summer: '盛夏', autumn: '晚秋', winter: '暖冬' };
-  const SEASON_ART = { spring: 'spring', summer: 'summer', autumn: 'autumn', winter: 'winter' };
-
   const groups = [];
   PERIODS.forEach((p, idx) => {
     const s = seasonOf(p.date);
@@ -725,6 +822,7 @@ function renderHome() {
     if (!g) { g = { key: s.key, year: s.year, items: [] }; groups.push(g); }
     g.items.push({ p, idx });
   });
+  _homeGroups = groups;
 
   const seasonHTML = groups.map((g, gi) => {
     const isCurrent = gi === 0;
@@ -732,15 +830,17 @@ function renderHome() {
     const ds = g.items.map(it => it.p.date);
     const range = ds.length > 1 ? ds[ds.length - 1] + ' – ' + ds[0] : ds[0];
     const art = SEASON_ART[g.key];
-    return '<details class="season"' + (isCurrent ? ' open' : '') + '>' +
+    const body = isCurrent
+      ? '<div class="season-body">' + coverHTMLFor(g) + g.items.map(it => periodHTML(it.p, it.idx)).join('') + '</div>'
+      : '<div class="season-body" data-lazy="' + g.key + '-' + g.year + '"></div>';
+    return '<details class="season"' + (isCurrent ? ' open' : '') + ' data-season="' + g.key + '-' + g.year + '">' +
       '<summary class="season-head">' +
         (art ? '<span class="season-glyph" data-season="' + art + '"></span>' : '') +
         '<span class="season-name">' + SEASON_NAMES[g.key] + ' · ' + g.year + '</span>' +
         (isCurrent ? '<span class="season-now">当季</span>' : '') +
         '<span class="season-meta">' + g.items.length + ' 期 · ' + total + ' 篇 · ' + range + '</span>' +
         '<span class="chevron">▸</span>' +
-      '</summary>' +
-      '<div class="season-body">' + g.items.map(it => periodHTML(it.p, it.idx)).join('') + '</div>' +
+      '</summary>' + body +
     '</details>';
   }).join('');
 
@@ -772,6 +872,21 @@ function renderHome() {
     if (latest) latest.open = true;
   }
 }
+
+// 懒加载往季内容：首次展开某季时才渲染其作品，首屏只保留当季
+function lazyLoadSeason(details) {
+  const body = details.querySelector('.season-body[data-lazy]');
+  if (!body || body.dataset.done) return;
+  const key = body.dataset.lazy;
+  const g = _homeGroups.find(x => x.key + '-' + x.year === key);
+  if (!g) return;
+  body.innerHTML = coverHTMLFor(g) + g.items.map(it => periodHTML(it.p, it.idx)).join('');
+  body.dataset.done = '1';
+}
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (d && d.tagName === 'DETAILS' && d.classList.contains('season') && d.open) lazyLoadSeason(d);
+}, true);
 
 function filteredWorks() {
   return WORKS.filter(w => {
@@ -904,11 +1019,12 @@ function openWork(i) {
           '<button class="tool-btn" data-theme-btn="paper" onclick="setTheme(\'paper\')">纸</button>' +
           '<button class="tool-btn" data-theme-btn="dark" onclick="setTheme(\'dark\')">暗</button></div>' +
         (blocked ? '' :
-        '<div class="tool-group"><span class="tool-group-label">朗读</span>' +
+        '<div class="tool-group"><span class="tool-group-label">语音</span>' +
           '<button class="tool-btn" id="speak-btn" onclick="toggleSpeak()">朗读</button>' +
           '<select class="tool-select" id="voice-select" onchange="onVoiceChange(this.value)" aria-label="选择朗读音色"></select></div>' +
         '<div class="tool-group"><span class="tool-group-label">分享</span>' +
-          '<button class="tool-btn" onclick="openShare()">生成分享卡</button></div>') +
+          '<button class="tool-btn" onclick="openQuotePoster()">金句海报</button>' +
+          '<button class="tool-btn" onclick="openShare()">分享卡</button></div>') +
       '</div>' +
       '<div class="reading-head">' +
         '<h1>' + esc(w.title) + '</h1>' +
@@ -1253,6 +1369,109 @@ function genShareCard() {
 
   return canvas;
 }
+function pickShortQuote(w) {
+  const paras = (w.text || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const isMeta = p =>
+    /^(选题|选择|题目|主题|作品)\s*[：:]/.test(p) ||
+    /^[0-9０-９]+[\.、．、]?\s*《/.test(p) ||
+    /^《[^》]+》\s*[，,]\s*[^，,]{1,6}\s*[，,]\s*[^，,]{1,10}\s*[，,]\s*[0-9]{4}/.test(p);
+  for (const p of paras) {
+    if (isMeta(p)) continue;
+    const parts = p.replace(/[「『“"（(【\[]/g, '').replace(/[」』”"）)】\]]/g, '').split(/[。！？!?…；;]/);
+    for (const s of parts) {
+      const t = s.replace(/\s+/g, '');
+      if (t.length >= 8 && t.length <= 30) return t;
+    }
+  }
+  const fallback = paras.find(p => !isMeta(p)) || paras[0] || '';
+  const c = fallback.replace(/^[「『“"（(]/, '').replace(/\s+/g, '');
+  return c.length <= 30 ? c : c.slice(0, 30) + '…';
+}
+
+// 金句海报：纸墨风，突出作品里的一句精华
+function genQuotePoster() {
+  const w = WORKS[currentWork];
+  if (!w) return null;
+  const W = 1080, H = 1440;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const serif = '"Songti SC","STSong","SimSun",serif';
+  const sans = '"Microsoft YaHei","PingFang SC",sans-serif';
+  const kai = '"KaiTi","STKaiti",serif';
+  const paper = '#faf7f0', ink = '#2b2823', brand = '#C8452B', faint = '#8a8474';
+
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(43,40,35,0.16)'; ctx.lineWidth = 2;
+  roundRect(ctx, 46, 46, W - 92, H - 92, 6); ctx.stroke();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = faint; ctx.font = '26px ' + sans;
+  ctx.fillText('W R I T E R   C O L L E C T I V E', W / 2, 132);
+  ctx.fillStyle = brand; ctx.font = '20px ' + sans;
+  ctx.fillText('—  金  句  —', W / 2, 180);
+
+  ctx.fillStyle = brand; ctx.font = '140px ' + serif;
+  ctx.fillText('“', W / 2, 300);
+
+  const quote = pickShortQuote(w);
+  ctx.fillStyle = ink; ctx.font = '600 58px ' + serif;
+  const lines = wrapText(ctx, quote, W - 260, 4);
+  const lh = 88;
+  let qy = 400;
+  lines.forEach((ln, i) => { ctx.fillText(ln, W / 2, qy + i * lh); });
+  const quoteBottom = qy + (lines.length - 1) * lh;
+
+  ctx.strokeStyle = brand; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W / 2 - 40, quoteBottom + 58); ctx.lineTo(W / 2 + 40, quoteBottom + 58); ctx.stroke();
+
+  ctx.fillStyle = ink; ctx.font = '38px ' + kai;
+  ctx.fillText(w.author, W / 2, quoteBottom + 120);
+  ctx.fillStyle = faint; ctx.font = '26px ' + sans;
+  ctx.fillText('《' + w.title + '》', W / 2, quoteBottom + 166);
+  ctx.fillStyle = faint; ctx.font = '24px ' + sans;
+  ctx.fillText(w.date, W / 2, quoteBottom + 208);
+
+  ctx.save();
+  ctx.translate(W - 170, H - 230);
+  ctx.rotate(-0.06);
+  ctx.strokeStyle = brand; ctx.lineWidth = 4;
+  roundRect(ctx, 0, 0, 88, 88, 8); ctx.stroke();
+  ctx.fillStyle = brand; ctx.font = '52px ' + serif;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('文', 44, 46);
+  ctx.restore();
+
+  let qrOK = false;
+  let qrY = H - 120 - 140;
+  if (typeof qrcode === 'function') {
+    try {
+      const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+      const qr = qrcode(0, 'M');
+      qr.addData(base + '#/w/' + w.id);
+      qr.make();
+      const count = qr.getModuleCount();
+      const cell = Math.max(2, Math.floor(140 / count));
+      const qrPx = cell * count;
+      const qrX = 120; qrY = H - 120 - qrPx;
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, qrX - 12, qrY - 12, qrPx + 24, qrPx + 24, 8); ctx.fill();
+      ctx.strokeStyle = 'rgba(43,40,35,0.14)'; ctx.lineWidth = 1;
+      roundRect(ctx, qrX - 12, qrY - 12, qrPx + 24, qrPx + 24, 8); ctx.stroke();
+      ctx.fillStyle = ink;
+      for (let r = 0; r < count; r++)
+        for (let c = 0; c < count; c++)
+          if (qr.isDark(r, c)) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
+      qrOK = true;
+    } catch (e) { qrOK = false; }
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = faint; ctx.font = '22px ' + sans;
+  ctx.fillText(qrOK ? '长按识别 · 阅读全文' : 'writer-collective', 264, qrY + 38);
+
+  return canvas;
+}
+
 function openShare() {
   const canvas = genShareCard();
   if (!canvas) return;
@@ -1265,6 +1484,19 @@ function openShare() {
   dl.download = (w.title || '作品') + '-分享卡.png';
   document.getElementById('share-modal').hidden = false;
   gcCount({ path: 'share-card/' + w.id, title: w.title, event: true });
+}
+function openQuotePoster() {
+  const canvas = genQuotePoster();
+  if (!canvas) return;
+  const w = WORKS[currentWork];
+  const img = document.getElementById('share-img');
+  img.src = canvas.toDataURL('image/png');
+  img.alt = w.title + ' · 金句海报';
+  const dl = document.getElementById('share-download');
+  dl.href = img.src;
+  dl.download = (w.title || '作品') + '-金句海报.png';
+  document.getElementById('share-modal').hidden = false;
+  gcCount({ path: 'quote-poster/' + w.id, title: w.title, event: true });
 }
 function closeShare() {
   const img = document.getElementById('share-img');
