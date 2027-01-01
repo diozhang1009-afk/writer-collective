@@ -571,8 +571,8 @@
 <div class="modal" id="share-modal" hidden>
   <div class="modal-backdrop" onclick="closeShare()"></div>
   <div class="modal-card">
-    <div class="modal-head">分享卡片 <button class="modal-close" onclick="closeShare()" aria-label="关闭">×</button></div>
-    <img id="share-img" alt="作品分享卡片">
+    <div class="modal-head">金句海报 <button class="modal-close" onclick="closeShare()" aria-label="关闭">×</button></div>
+    <img id="share-img" alt="作品金句海报">
     <div class="modal-actions">
       <a class="modal-download" id="share-download" download="share.png">下载图片</a>
       <span class="modal-hint">微信内请长按图片保存</span>
@@ -1199,7 +1199,7 @@ function refreshSpeechUI() {
   }
 }
 
-// ---------- 分享卡片 ----------
+// ---------- 金句海报 ----------
 function wrapText(ctx, text, maxWidth, maxLines) {
   let lines = [], cur = '';
   for (const ch of Array.from(text)) {
