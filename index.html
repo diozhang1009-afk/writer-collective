@@ -1230,6 +1230,109 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
 }
+function pickShortQuote(w) {
+  const paras = (w.text || '').split(/\n+/).map(s => s.trim()).filter(Boolean);
+  const isMeta = p =>
+    /^(选题|选择|题目|主题|作品)\s*[：:]/.test(p) ||
+    /^[0-9０-９]+[\.、．、]?\s*《/.test(p) ||
+    /^《[^》]+》\s*[，,]\s*[^，,]{1,6}\s*[，,]\s*[^，,]{1,10}\s*[，,]\s*[0-9]{4}/.test(p);
+  for (const p of paras) {
+    if (isMeta(p)) continue;
+    const parts = p.replace(/[「『“"（(【\[]/g, '').replace(/[」』”"）)】\]]/g, '').split(/[。！？!?…；;]/);
+    for (const s of parts) {
+      const t = s.replace(/\s+/g, '');
+      if (t.length >= 8 && t.length <= 30) return t;
+    }
+  }
+  const fallback = paras.find(p => !isMeta(p)) || paras[0] || '';
+  const c = fallback.replace(/^[「『“"（(]/, '').replace(/\s+/g, '');
+  return c.length <= 30 ? c : c.slice(0, 30) + '…';
+}
+
+// 金句海报：纸墨风，突出作品里的一句精华
+function genQuotePoster() {
+  const w = WORKS[currentWork];
+  if (!w) return null;
+  const W = 1080, H = 1440;
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  const serif = '"Songti SC","STSong","SimSun",serif';
+  const sans = '"Microsoft YaHei","PingFang SC",sans-serif';
+  const kai = '"KaiTi","STKaiti",serif';
+  const paper = '#faf7f0', ink = '#2b2823', brand = '#C8452B', faint = '#8a8474';
+
+  ctx.fillStyle = paper;
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(43,40,35,0.16)'; ctx.lineWidth = 2;
+  roundRect(ctx, 46, 46, W - 92, H - 92, 6); ctx.stroke();
+
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = faint; ctx.font = '26px ' + sans;
+  ctx.fillText('W R I T E R   C O L L E C T I V E', W / 2, 132);
+  ctx.fillStyle = brand; ctx.font = '20px ' + sans;
+  ctx.fillText('—  金  句  —', W / 2, 180);
+
+  ctx.fillStyle = brand; ctx.font = '140px ' + serif;
+  ctx.fillText('“', W / 2, 300);
+
+  const quote = pickShortQuote(w);
+  ctx.fillStyle = ink; ctx.font = '600 58px ' + serif;
+  const lines = wrapText(ctx, quote, W - 260, 4);
+  const lh = 88;
+  let qy = 400;
+  lines.forEach((ln, i) => { ctx.fillText(ln, W / 2, qy + i * lh); });
+  const quoteBottom = qy + (lines.length - 1) * lh;
+
+  ctx.strokeStyle = brand; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(W / 2 - 40, quoteBottom + 58); ctx.lineTo(W / 2 + 40, quoteBottom + 58); ctx.stroke();
+
+  ctx.fillStyle = ink; ctx.font = '38px ' + kai;
+  ctx.fillText(w.author, W / 2, quoteBottom + 120);
+  ctx.fillStyle = faint; ctx.font = '26px ' + sans;
+  ctx.fillText('《' + w.title + '》', W / 2, quoteBottom + 166);
+  ctx.fillStyle = faint; ctx.font = '24px ' + sans;
+  ctx.fillText(w.date, W / 2, quoteBottom + 208);
+
+  ctx.save();
+  ctx.translate(W - 170, H - 230);
+  ctx.rotate(-0.06);
+  ctx.strokeStyle = brand; ctx.lineWidth = 4;
+  roundRect(ctx, 0, 0, 88, 88, 8); ctx.stroke();
+  ctx.fillStyle = brand; ctx.font = '52px ' + serif;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('文', 44, 46);
+  ctx.restore();
+
+  let qrOK = false;
+  let qrY = H - 120 - 140;
+  if (typeof qrcode === 'function') {
+    try {
+      const base = location.origin + location.pathname.replace(/[^/]*$/, '');
+      const qr = qrcode(0, 'M');
+      qr.addData(base + '#/w/' + w.id);
+      qr.make();
+      const count = qr.getModuleCount();
+      const cell = Math.max(2, Math.floor(140 / count));
+      const qrPx = cell * count;
+      const qrX = 120; qrY = H - 120 - qrPx;
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, qrX - 12, qrY - 12, qrPx + 24, qrPx + 24, 8); ctx.fill();
+      ctx.strokeStyle = 'rgba(43,40,35,0.14)'; ctx.lineWidth = 1;
+      roundRect(ctx, qrX - 12, qrY - 12, qrPx + 24, qrPx + 24, 8); ctx.stroke();
+      ctx.fillStyle = ink;
+      for (let r = 0; r < count; r++)
+        for (let c = 0; c < count; c++)
+          if (qr.isDark(r, c)) ctx.fillRect(qrX + c * cell, qrY + r * cell, cell, cell);
+      qrOK = true;
+    } catch (e) { qrOK = false; }
+  }
+  ctx.textAlign = 'left'; ctx.fillStyle = faint; ctx.font = '22px ' + sans;
+  ctx.fillText(qrOK ? '长按识别 · 阅读全文' : 'writer-collective', 264, qrY + 38);
+
+  return canvas;
+}
+
 function openQuotePoster() {
   const canvas = genQuotePoster();
   if (!canvas) return;
